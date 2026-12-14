@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+<title>STI Exam Reviewer</title>
+<style>
+  :root { --accent:#2563eb; --bg:#0b1120; --surface:#111827; --surface2:#1e293b; --border:#243044; --text:#f8fafc; --muted:#94a3b8; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body { margin:0; font-family:system-ui,-apple-system,Roboto,sans-serif; background:var(--bg); color:var(--text); padding-bottom:76px; }
+  header { background:linear-gradient(135deg,var(--accent),#0f172a 85%); padding:18px 16px 14px; position:sticky; top:0; z-index:20; border-bottom:1px solid rgba(255,255,255,.08); }
+  .brand-title { font-size:1.25rem; font-weight:800; margin:0; }
+  .brand-sub { font-size:.8rem; color:rgba(255,255,255,.82); margin-top:3px; }
+  .container { padding:14px; max-width:720px; margin:0 auto; }
+  .panel { display:none; }
+  .panel.active { display:block; }
+  .pills { display:flex; gap:7px; overflow-x:auto; padding-bottom:6px; margin-bottom:10px; }
+  .pill { flex:0 0 auto; border:1px solid var(--border); background:var(--surface2); color:#cbd5e1; padding:7px 13px; border-radius:999px; font-size:.82rem; font-weight:600; cursor:pointer; }
+  .pill.active { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .search { width:100%; padding:11px 13px; border-radius:12px; border:1px solid var(--border); background:var(--surface); color:var(--text); font-size:.92rem; margin-bottom:12px; }
+  .card { background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:14px; margin-bottom:12px; }
+  .badges { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:6px; }
+  .badge { font-size:.7rem; font-weight:700; padding:3px 8px; border-radius:999px; background:var(--surface2); color:#93c5fd; }
+  .badge.final { background:rgba(37,99,235,.25); color:#bfdbfe; border:1px solid var(--accent); }
+  .mod-title { font-size:1rem; font-weight:700; margin:4px 0 8px; }
+  .formula { background:#090f1d; border-left:3px solid var(--accent); padding:8px 10px; border-radius:6px; font-family:ui-monospace,monospace; font-size:.8rem; color:#e2e8f0; margin:6px 0; white-space:pre-wrap; }
+  ul { padding-left:18px; margin:8px 0 4px; }
+  li { margin-bottom:6px; font-size:.88rem; line-height:1.45; color:#cbd5e1; }
+  .quiz-box { margin-top:10px; padding-top:10px; border-top:1px dashed var(--border); }
+  .quiz-q { background:#0f172a; border:1px solid var(--border); border-radius:10px; padding:10px; margin-top:7px; cursor:pointer; }
+  .quiz-a { display:none; margin-top:6px; color:#86efac; font-size:.85rem; }
+  .quiz-q.open .quiz-a { display:block; }
+  .btn { width:100%; padding:12px 16px; border:none; border-radius:12px; background:var(--accent); color:#fff; font-weight:700; font-size:.92rem; cursor:pointer; margin-top:8px; }
+  .btn.secondary { background:var(--surface2); color:#e2e8f0; border:1px solid var(--border); }
+  .qr-frame { background:#fff; padding:14px; border-radius:14px; display:inline-block; margin:12px auto; }
+  .center { text-align:center; }
+  .cal-day { font-size:.78rem; color:#93c5fd; font-weight:700; text-transform:uppercase; }
+  .cal-time { font-size:.85rem; color:#fde68a; font-weight:700; margin-top:4px; }
+  .cal-room { font-size:.82rem; color:var(--muted); margin-top:3px; }
+  label { display:block; font-size:.8rem; color:var(--muted); margin:10px 0 4px; }
+  input[type="text"] { width:100%; padding:10px 12px; border-radius:10px; border:1px solid var(--border); background:#0f172a; color:var(--text); font-size:.9rem; }
+  .swatches { display:flex; gap:10px; margin-top:6px; }
+  .swatch { width:32px; height:32px; border-radius:999px; cursor:pointer; border:2px solid transparent; }
+  .swatch.active { border-color:#fff; transform:scale(1.1); }
+  .status { font-size:.84rem; color:#93c5fd; margin-top:10px; white-space:pre-wrap; }
+  nav { position:fixed; bottom:0; left:0; right:0; height:64px; background:#0f172a; border-top:1px solid var(--border); display:grid; grid-template-columns:repeat(4,1fr); z-index:30; }
+  .nav-btn { background:none; border:none; color:var(--muted); font-size:.72rem; font-weight:600; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; cursor:pointer; }
+  .nav-btn.active { color:#fff; border-top:2px solid var(--accent); }
+  .nav-icon { font-size:1.1rem; }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand-title" id="hdrTitle">STI Exam Reviewer</div>
+  <div class="brand-sub" id="hdrSub">STI College Kalibo · BSCPE 3-1 · Rust Native Core</div>
+</header>
+<div class="container">
+  <section id="tab-review" class="panel active">
+    <div class="pills" id="quarterPills"></div>
+    <div class="pills" id="subjectPills"></div>
+    <input class="search" id="searchInput" type="search" placeholder="Search formulas, terms, modules..." oninput="renderHandouts()" />
+    <div id="handoutList"></div>
+  </section>
+  <section id="tab-calendar" class="panel">
+    <div class="card">
+      <div class="cal-day">STI College Kalibo · Tertiary Departmental Finals</div>
+      <div class="mod-title">Exam Schedule (Dec 15–17, 2026)</div>
+      <div style="font-size:.83rem;color:#cbd5e1">Reminder: Wear complete school uniform during examination days.</div>
+    </div>
+    <div id="scheduleList"></div>
+  </section>
+  <section id="tab-share" class="panel">
+    <div class="card center">
+      <div class="mod-title">Share with Friends over Local Wi-Fi</div>
+      <div style="font-size:.84rem;color:#94a3b8">Starts a built-in Rust HTTP server on your phone. Friends on the same Wi-Fi scan the QR code to review in their browser or download your signed APK directly!</div>
+      <button class="btn" id="wifiBtn" onclick="toggleWifi()">Start Local Wi-Fi Server</button>
+      <div id="wifiInfo" style="margin-top:12px"></div>
+    </div>
+    <div class="card center">
+      <div class="mod-title">Online Release QR Code (Cloudflare Worker)</div>
+      <div style="font-size:.82rem;color:#94a3b8">Share this QR when friends aren't on the same Wi-Fi.</div>
+      <div id="onlineQr" style="margin-top:8px"></div>
+    </div>
+  </section>
+  <section id="tab-settings" class="panel">
+    <div class="card">
+      <div class="mod-title">Brand Your Reviewer App</div>
+      <label>App Brand Name</label>
+      <input type="text" id="brandName" placeholder="e.g. Roniel's BSCPE Reviewer" />
+      <label>School / Section Tagline</label>
+      <input type="text" id="brandSub" placeholder="e.g. STI College Kalibo · BSCPE 3-1" />
+      <label>Accent Color</label>
+      <div class="swatches" id="swatches"></div>
+      <button class="btn" onclick="saveBrand()">Save Branding</button>
+    </div>
+    <div class="card">
+      <div class="mod-title">In-App Updates (Cloudflare Worker)</div>
+      <div id="versionInfo" style="font-size:.84rem;color:#94a3b8;margin-bottom:8px"></div>
+      <button class="btn" onclick="checkUpdates()">Check for New Release</button>
+      <div id="updateStatus" class="status"></div>
+      <button class="btn secondary" id="installBtn" style="display:none" onclick="installLatest()">Download &amp; Install Update</button>
+    </div>
+  </section>
+</div>
+<nav>
+  <button class="nav-btn active" onclick="openTab('review', this)"><span class="nav-icon">📚</span>Review</button>
+  <button class="nav-btn" onclick="openTab('calendar', this)"><span class="nav-icon">📅</span>Calendar</button>
+  <button class="nav-btn" onclick="openTab('share', this)"><span class="nav-icon">📡</span>Share</button>
+  <button class="nav-btn" onclick="openTab('settings', this)"><span class="nav-icon">✨</span>Brand &amp; OTA</button>
+</nav>
+<script>
+const hasBridge = typeof window.AndroidBridge !== "undefined";
+const QUARTERS = ["Final","Pre-final","Midterm","Prelim","All"];
+const SUBJECTS = ["All","Mixed Signals & Sensors","Engineering Economics"];
+const COLORS = ["#2563eb","#7c3aed","#059669","#dc2626","#d97706","#0891b2"];
+let handouts=[], schedule=[], activeQuarter="Final", activeSubject="All", wifiRunning=false, latestApkUrl=null;
+let updaterConfig={workerLatestUrl:"https://sti-reviewer-updater.kaelbuilds-apps.workers.dev/latest",workerDownloadUrl:"https://sti-reviewer-updater.kaelbuilds-apps.workers.dev/download"};
+let appVersion={versionName:"1.0.0",versionCode:10000,packageId:"edu.sti.kalibo.reviewer"};
+let brand=JSON.parse(localStorage.getItem("reviewer_brand")||"null")||{name:"STI Exam Reviewer",subtitle:"STI College Kalibo · BSCPE 3-1",accent:"#2563eb"};
+function applyBrand(){
+  document.documentElement.style.setProperty("--accent",brand.accent);
+  document.getElementById("hdrTitle").textContent=brand.name;
+  document.getElementById("hdrSub").textContent=brand.subtitle;
+  document.getElementById("brandName").value=brand.name;
+  document.getElementById("brandSub").value=brand.subtitle;
+  document.getElementById("swatches").innerHTML=COLORS.map(c=>`<div class="swatch ${c===brand.accent?'active':''}" style="background:${c}" onclick="pickColor('${c}')"></div>`).join("");
+}
+function pickColor(c){brand.accent=c;applyBrand();}
+function saveBrand(){
+  brand.name=document.getElementById("brandName").value.trim()||"STI Exam Reviewer";
+  brand.subtitle=document.getElementById("brandSub").value.trim()||"STI College Kalibo · BSCPE 3-1";
+  localStorage.setItem("reviewer_brand",JSON.stringify(brand));
+  applyBrand();
+  alert("Branding saved!");
+}
+function openTab(id,btn){
+  document.querySelectorAll(".panel").forEach(p=>p.classList.remove("active"));
+  document.querySelectorAll(".nav-btn").forEach(b=>b.classList.remove("active"));
+  document.getElementById("tab-"+id).classList.add("active");
+  btn.classList.add("active");
+}
+function renderPills(){
+  document.getElementById("quarterPills").innerHTML=QUARTERS.map(q=>`<button class="pill ${q===activeQuarter?'active':''}" onclick="setQuarter('${q}')">${q==='Final'?'★ Finals':q}</button>`).join("");
+  document.getElementById("subjectPills").innerHTML=SUBJECTS.map(s=>`<button class="pill ${s===activeSubject?'active':''}" onclick="setSubject('${s}')">${s}</button>`).join("");
+}
+function setQuarter(q){activeQuarter=q;renderPills();renderHandouts();}
+function setSubject(s){activeSubject=s;renderPills();renderHandouts();}
+function renderHandouts(){
+  const q=(document.getElementById("searchInput").value||"").toLowerCase();
+  const filtered=handouts.filter(h=>{
+    const qOk=activeQuarter==="All"||h.quarter===activeQuarter;
+    const sOk=activeSubject==="All"||h.subject===activeSubject;
+    const txt=(h.module+" "+h.subject+" "+(h.formulas||[]).join(" ")+" "+(h.points||[]).join(" ")).toLowerCase();
+    return qOk&&sOk&&(!q||txt.includes(q));
+  });
+  document.getElementById("handoutList").innerHTML=filtered.length?filtered.map(h=>`
+    <div class="card">
+      <div class="badges"><span class="badge ${h.quarter==='Final'?'final':''}">${h.quarter}</span><span class="badge">${h.subject}</span></div>
+      <div class="mod-title">${h.module}</div>
+      ${(h.formulas||[]).map(f=>`<div class="formula">${f}</div>`).join("")}
+      <ul>${(h.points||[]).map(p=>`<li>${p}</li>`).join("")}</ul>
+      ${(h.quiz&&h.quiz.length)?`<div class="quiz-box"><div style="font-size:.78rem;font-weight:700;color:#93c5fd">QUICK SELF-CHECK (tap to reveal)</div>${h.quiz.map(it=>`<div class="quiz-q" onclick="this.classList.toggle('open')"><div style="font-size:.86rem;font-weight:600">Q: ${it.q}</div><div class="quiz-a">A: ${it.a}</div></div>`).join("")}</div>`:""}
+    </div>`).join(""):`<div class="card">No matching handouts found.</div>`;
+}
+function renderSchedule(){
+  document.getElementById("scheduleList").innerHTML=schedule.map(ev=>`<div class="card"><div class="cal-day">${ev.day}</div><div class="mod-title">${ev.subject}</div><div class="cal-time">${ev.time}</div><div class="cal-room">${ev.room} · ${ev.section}</div></div>`).join("");
+}
+function toggleWifi(){
+  if(!hasBridge){document.getElementById("wifiInfo").innerHTML="Run inside the Android app to start the Rust Wi-Fi server.";return;}
+  const btn=document.getElementById("wifiBtn");
+  if(!wifiRunning){
+    const res=JSON.parse(window.AndroidBridge.startWifiShare(JSON.stringify(brand)));
+    if(res.running){
+      wifiRunning=true;btn.textContent="Stop Local Wi-Fi Server";btn.classList.add("secondary");
+      document.getElementById("wifiInfo").innerHTML=`<div style="font-weight:700;color:#86efac">Server Active: ${res.url}</div><div class="qr-frame">${res.qrSvg}</div><div style="font-size:.8rem;color:#94a3b8">Connect friends to the same Wi-Fi or hotspot and scan this QR code.</div>`;
+    } else {
+      document.getElementById("wifiInfo").innerHTML=`<div style="color:#fca5a5">Could not start server. Enable Wi-Fi or Hotspot first.</div>`;
+    }
+  } else {
+    window.AndroidBridge.stopWifiShare();wifiRunning=false;btn.textContent="Start Local Wi-Fi Server";btn.classList.remove("secondary");
+    document.getElementById("wifiInfo").innerHTML=`<div style="color:#94a3b8">Wi-Fi server stopped.</div>`;
+  }
+}
+function checkUpdates(){
+  const st=document.getElementById("updateStatus");
+  st.textContent="Checking Cloudflare Worker for latest release...";
+  document.getElementById("installBtn").style.display="none";
+  if(hasBridge){window.AndroidBridge.checkUpdate(updaterConfig.workerLatestUrl);}
+}
+window.onUpdateCheckResult=function(raw){
+  const st=document.getElementById("updateStatus"), btn=document.getElementById("installBtn");
+  try{
+    const res=JSON.parse(raw);
+    if(!res.ok){st.textContent="No newer release found yet ("+(res.status||res.error||"offline")+").";return;}
+    const data=JSON.parse(res.body);
+    if(data.versionCode&&data.versionCode>appVersion.versionCode&&data.apkUrl){
+      latestApkUrl=data.apkUrl;st.textContent=`New version ${data.tag} available!\n${data.releaseNotes||""}`;btn.style.display="block";
+    } else {
+      st.textContent=`You're up to date! (Installed: v${appVersion.versionName}, Latest: ${data.tag||"v1.0.0"})`;
+    }
+  }catch(e){st.textContent="Update check failed: "+e.message;}
+};
+window.onUpdateDownloadStatus=function(msg){document.getElementById("updateStatus").textContent=msg;};
+function installLatest(){if(latestApkUrl&&hasBridge){window.AndroidBridge.downloadAndInstallApk(latestApkUrl);}}
+function init(){
+  if(hasBridge){
+    handouts=JSON.parse(window.AndroidBridge.getHandouts());
+    schedule=JSON.parse(window.AndroidBridge.getSchedule());
+    updaterConfig=JSON.parse(window.AndroidBridge.getUpdaterConfig());
+    appVersion=JSON.parse(window.AndroidBridge.getAppVersion());
+    const onlineQr=window.AndroidBridge.generateQr(updaterConfig.workerDownloadUrl);
+    document.getElementById("onlineQr").innerHTML=`<div class="qr-frame">${onlineQr}</div><div style="font-size:.78rem;color:#93c5fd">${updaterConfig.workerDownloadUrl}</div>`;
+  }
+  document.getElementById("versionInfo").textContent=`Installed: v${appVersion.versionName} (code ${appVersion.versionCode}) · Package: ${appVersion.packageId}`;
+  applyBrand();renderPills();renderHandouts();renderSchedule();
+}
+init();
+</script>
+</body>
+</html>

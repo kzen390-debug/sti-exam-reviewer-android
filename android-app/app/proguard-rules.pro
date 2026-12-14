@@ -1,0 +1,2 @@
+-keep class edu.sti.kalibo.reviewer.RustBridge { *; }
+-keepclassmembers class edu.sti.kalibo.reviewer.MainActivity$AndroidBridge { *; }
