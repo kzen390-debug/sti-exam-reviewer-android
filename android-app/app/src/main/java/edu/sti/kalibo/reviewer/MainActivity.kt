@@ -1,11 +1,18 @@
 package edu.sti.kalibo.reviewer
 
 import android.annotation.SuppressLint
+import android.content.Context
 import android.content.Intent
+import android.media.AudioAttributes
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.os.PowerManager
 import android.provider.Settings
+import android.speech.tts.TextToSpeech
+import android.speech.tts.UtteranceProgressListener
 import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
 import android.webkit.WebSettings
@@ -20,15 +27,25 @@ import java.net.HttpURLConnection
 import java.net.Inet4Address
 import java.net.NetworkInterface
 import java.net.URL
+import java.util.Locale
 import java.util.concurrent.Executors
 
-class MainActivity : AppCompatActivity() {
+class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     private lateinit var webView: WebView
     private val executor = Executors.newSingleThreadExecutor()
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private var tts: TextToSpeech? = null
+    private var ttsReady = false
+    private var wakeLock: PowerManager.WakeLock? = null
+    private var sleepTimerRunnable: Runnable? = null
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        tts = TextToSpeech(this, this)
+        val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
+        wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "STIReviewer::AudiobookLock")
+
         webView = WebView(this).apply {
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
@@ -42,7 +59,60 @@ class MainActivity : AppCompatActivity() {
         setContentView(webView)
     }
 
+    override fun onInit(status: Int) {
+        if (status == TextToSpeech.SUCCESS) {
+            tts?.language = Locale.US
+            tts?.setAudioAttributes(
+                AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_MEDIA)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                    .build()
+            )
+            tts?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+                override fun onStart(utteranceId: String?) {
+                    evalJs("window.onAudioChunkStart && window.onAudioChunkStart(${JSONObject.quote(utteranceId ?: "")});")
+                }
+
+                override fun onDone(utteranceId: String?) {
+                    evalJs("window.onAudioChunkDone && window.onAudioChunkDone(${JSONObject.quote(utteranceId ?: "")});")
+                }
+
+                @Deprecated("Deprecated in Java")
+                override fun onError(utteranceId: String?) {
+                    evalJs("window.onAudioChunkError && window.onAudioChunkError(${JSONObject.quote(utteranceId ?: "")});")
+                }
+            })
+            ttsReady = true
+            evalJs("window.onTtsReady && window.onTtsReady(true);")
+        }
+    }
+
+    private fun acquireAudioLock() {
+        try {
+            if (wakeLock?.isHeld == false) {
+                wakeLock?.acquire(90 * 60 * 1000L)
+            }
+        } catch (_: Exception) {}
+    }
+
+    private fun releaseAudioLock() {
+        try {
+            if (wakeLock?.isHeld == true) {
+                wakeLock?.release()
+            }
+        } catch (_: Exception) {}
+    }
+
+    private fun cancelSleepTimer() {
+        sleepTimerRunnable?.let { mainHandler.removeCallbacks(it) }
+        sleepTimerRunnable = null
+    }
+
     override fun onDestroy() {
+        cancelSleepTimer()
+        releaseAudioLock()
+        tts?.stop()
+        tts?.shutdown()
         RustBridge.stopWifiServer()
         executor.shutdownNow()
         super.onDestroy()
@@ -94,6 +164,35 @@ class MainActivity : AppCompatActivity() {
 
         @JavascriptInterface
         fun generateQr(text: String): String = RustBridge.generateQrSvg(text)
+
+        @JavascriptInterface
+        fun speakText(text: String, utteranceId: String, rate: Float): Boolean {
+            if (!ttsReady) return false
+            acquireAudioLock()
+            tts?.setSpeechRate(rate.coerceIn(0.5f, 2.0f))
+            val res = tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, utteranceId)
+            return res == TextToSpeech.SUCCESS
+        }
+
+        @JavascriptInterface
+        fun stopSpeaking() {
+            cancelSleepTimer()
+            tts?.stop()
+            releaseAudioLock()
+        }
+
+        @JavascriptInterface
+        fun setSleepTimer(minutes: Int) {
+            cancelSleepTimer()
+            if (minutes <= 0) return
+            val runnable = Runnable {
+                tts?.stop()
+                releaseAudioLock()
+                evalJs("window.onSleepTimerExpired && window.onSleepTimerExpired();")
+            }
+            sleepTimerRunnable = runnable
+            mainHandler.postDelayed(runnable, minutes * 60 * 1000L)
+        }
 
         @JavascriptInterface
         fun startWifiShare(brandJson: String): String {

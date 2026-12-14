@@ -33,21 +33,37 @@ pub fn handouts_json() -> &'static str {
       "SCR Anode Current: I_A = (V_A - V_AK) / R_A | If I_A < I_H -> OFF"
     ],
     "points": [
-      "Circuit Control Devices turn on, turn off, start, stop, or redirect current flow.",
-      "Switch Contacts: Opening = break/open circuit; closing = make/complete circuit. Symbols: NC, NO, limit, foot, pressure, level, temperature-actuated, flow, selector.",
-      "Categories: Manual (light/ignition/TV selector), Automatic (thermostat/distributor), Multicontact (controls multiple circuits).",
-      "Poles (input terminals) & Throws (output terminals): SPST (1 in, 1 out), SPDT (1 in, 2 out: high/low beams), MPMT/Gang Switch (multiple poles & throws, parallel movable contacts).",
-      "Time Delay Switch: Heating element + NC bimetal strip; bends to open contacts when heated; stays open while hot.",
-      "Flasher: Same as time delay, except opening cuts power to heater so it cools, re-closes, and repeats.",
-      "Rotary & Wafer Switches: Circular/semicircular contacts; wafer switch mounts contacts on wafers on a shaft.",
-      "Solenoids: Electromagnetic switch converting current into mechanical motion. Pulling Type (soft iron bar pulled in); Push/Pull Type (permanent magnet core; reversing current pulls or pushes).",
-      "Relays: Small current controls larger current (iron core, coil, movable armature). Key difference vs Solenoid: Relay has NO movable core (plunger).",
-      "Power Relays (Contactors) switch large power; Control Relays control low-power circuits or other relays.",
+      "Circuit Control Devices turn on, turn off, start, stop, or redirect current flow in an electrical circuit.",
+      "Switch Contacts: Opening contacts = break or open the circuit; closing contacts = make or complete the circuit. Symbols include Normally Closed (NC), Normally Open (NO), limit, foot, pressure, level, temperature-actuated, flow, and selector switches.",
+      "Switch Categories: Manual Switch (person-operated: light switch, ignition switch, TV channel selector), Automatic Switch (mechanical/electrical device: thermostat, distributor), Multicontact Switch (controls more than one circuit or selects one of several circuits).",
+      "Poles & Throws: Poles = number of input circuit terminals; Throws = number of output circuit terminals. SPST (Single Pole Single Throw: 1 input pole, 1 output throw; knife blade / hinged pawl). SPDT (Single Pole Double Throw: 1 wire in, 2 wires out; high/low beams). MPMT / Gang Switch (Multiple Pole Multiple Throw: movable contacts wired in parallel).",
+      "Time Delay Switch: Uses a heating element and a normally closed bimetal strip. Current heats the element, bending the bimetal strip to open contacts; stays open while hot.",
+      "Flasher: Like a time delay switch, except opening contacts cuts current to the heating element so it cools, re-closes, and repeats until power is removed.",
+      "Rotary & Wafer Switches: Rotary switch arranges contacts in a circular or semicircular pattern; Wafer switch places contacts on wafers connected by a shaft.",
+      "Solenoids: Electromagnetic switch converting current flow into mechanical movement at a distance. Pulling Type pulls a soft iron bar into coil center; Push/Pull Type uses a permanent magnet core where reversing current pulls in or pushes out the core.",
+      "Relays: Remote-control switch using a small current to control a larger current (iron core, electromagnetic coil, movable armature). Key difference vs Solenoid: a relay does NOT have a movable core (plunger), whereas a solenoid does.",
+      "Power Relays (Contactors) use small electrical power to switch large amounts of power. Control Relays control low-power circuits or other relays.",
       "Relay Contact Forms: Form A = MAKE | Form B = BREAK | Form C = BREAK-MAKE | Form D = MAKE-BEFORE-BREAK | Form E = BREAK-MAKE BEFORE-BREAK.",
-      "Rheostat: Two-connection, wire-wound high-wattage variable resistor for high-current loads (higher power rating).",
-      "SCR (Silicon-Controlled Rectifier): 4-layer (NPNP/PNPN) solid-state device with Anode, Gate, Cathode.",
-      "SCR OFF (Forward-Blocking): Anode (+), Gate (0V), Cathode (-); J1 & J3 forward-biased, J2 reverse-biased.",
-      "SCR ON (Conducting): Triggered when V_AK > avalanche voltage OR positive Gate pulse breaks down J2. Stays ON without gate; turns OFF only if I_A < I_H."
+      "Rheostat: Two-connection, wire-wound high-wattage variable resistor for high-current applications to control load power (P = I^2 R). Main advantage: higher power rating.",
+      "SCR (Silicon-Controlled Rectifier): Four-layer solid-state current-controlling device (NPNP or PNPN) with 3 terminals: Anode, Gate, Cathode.",
+      "SCR OFF State (Forward-Blocking Mode): Anode positive, Gate 0V or disconnected, Cathode negative; junctions J1 and J3 are forward-biased, J2 is reverse-biased.",
+      "SCR ON State (Conducting Mode): Triggered when anode-cathode voltage exceeds avalanche voltage OR a positive pulse is applied to the Gate (J2 breaks down). Stays ON without gate voltage; turns OFF only if anode current I_A drops below holding current I_H."
+    ],
+    "audioScript": [
+      "Welcome to Module 6: Basic Control Devices, from Fundamentals of Mixed Signals and Sensors, Finals Handout 1.",
+      "Topic 1: Circuit Control Devices and Switches. Circuit control devices turn on, turn off, start, stop, or redirect current flow in an electrical circuit. Opening contacts breaks or opens the circuit, while closing contacts makes or completes the circuit.",
+      "Know the main switch symbols: Normally Closed, Normally Open, and actuated types including limit, foot, pressure, level, temperature-actuated, flow, and selector switches.",
+      "Switches fall into three categories. First, Manual switches, controlled by a person, like a light switch, ignition switch, or TV channel selector. Second, Automatic switches, controlled by a mechanical or electrical device, like a thermostat or distributor. Third, Multicontact switches, which control more than one circuit or select among circuits.",
+      "Remember Poles and Throws: Poles are the number of input circuit terminals, and Throws are the number of output circuit terminals. Single Pole Single Throw, or S P S T, has one input and one output, like a knife blade or hinged pawl switch. Single Pole Double Throw, or S P D T, has one wire in and two wires out, like high beams and low beams. Multiple Pole Multiple Throw, also called a Gang Switch, has multiple inputs and outputs with movable contacts wired in parallel.",
+      "Specialized switches: A Time Delay Switch uses a heating element and a normally closed bimetal strip. Current heats the element, bending the strip to open the contacts, and it stays open while hot. A Flasher works the same way, except opening the contacts cuts current to the heating element, allowing it to cool, re-close, and repeat until power is removed. A Rotary Switch arranges contacts in a circle or semicircle, while a Wafer Switch mounts those contacts on wafers connected by a shaft.",
+      "Topic 2: Solenoids and Relays. A Solenoid is an electromagnetic switch converting current into mechanical movement at a distance. A Pulling Type pulls a soft iron bar into the coil center. A Push-Pull Type uses a permanent magnet core where reversing current pulls in or pushes out the core.",
+      "A Relay is a remote-control switch using a small current to control a larger current, made of an iron core, electromagnetic coil, and movable armature. Key exam distinction: a relay does NOT have a movable core or plunger, whereas a solenoid does.",
+      "Power Relays, also called Contactors, use small electrical power to switch large power, while Control Relays control low-power circuits or other relays. For 3-phase contactors, remember: exciting current I equals S divided by E, and 3-phase apparent power S equals E times I times the square root of 3.",
+      "Memorize the five Relay Contact Forms: Form A is MAKE. Form B is BREAK. Form C is BREAK-MAKE. Form D is MAKE-BEFORE-BREAK. And Form E is BREAK-MAKE BEFORE-BREAK.",
+      "Topic 3: Rheostats and Silicon-Controlled Rectifiers. A Rheostat is a two-connection, wire-wound, high-wattage variable resistor used in high-current applications. Power dissipated is I squared times R, so halving current reduces power to one quarter. Its main advantage is a higher power rating.",
+      "An S C R, or Silicon-Controlled Rectifier, is a four-layer solid-state device, N P N P or P N P N, with three terminals: Anode, Gate, and Cathode. In the OFF state, called Forward-Blocking Mode, Anode is positive, Gate is zero volts or disconnected, and Cathode is negative; junctions J1 and J3 are forward-biased while J2 is reverse-biased.",
+      "In the ON state, called Conducting Mode, the S C R turns on when anode-cathode voltage exceeds avalanche voltage, OR when a positive pulse hits the Gate, breaking down junction J2. Once ON, gate voltage is no longer needed. It turns OFF only when anode current drops below the holding current, I sub H.",
+      "S C R formulas to remember: Gate current equals trigger voltage minus gate-cathode voltage, divided by gate resistance. Anode current equals supply voltage minus anode-cathode voltage, divided by anode resistance. If anode current is less than holding current, the S C R is OFF."
     ],
     "quiz": [
       {"q": "Key difference between a relay and a solenoid?", "a": "A relay has NO movable core (plunger), whereas a solenoid does."},
@@ -66,14 +82,24 @@ pub fn handouts_json() -> &'static str {
       "Decision Rule: Highest (least negative) PW or Lowest EUAC"
     ],
     "points": [
-      "Defender = existing asset in use; Challenger = proposed new replacement asset.",
-      "4 Major Reasons for Replacement: (1) Physical impairment/deterioration, (2) Altered requirements, (3) Technology, (4) Financing.",
-      "6 Factors in Replacement Studies: (1) Acceptance of past errors (only future cash flows matter), (2) Sunk costs, (3) Existing asset value & outsider viewpoint, (4) Economic life of challenger, (5) Remaining life of defender, (6) Income tax considerations.",
-      "Outsider Viewpoint (Opportunity Cost): Defender investment = Fair Market Value + upgrades needed to match challenger.",
-      "Book Loss (Book Value - Market Value) is a sunk cost and irrelevant except for income tax purposes.",
-      "Economic Life minimizes EUAC of owning and operating the asset (often shorter than physical life).",
-      "Inflation = rising prices reducing purchasing power; Deflation = falling prices increasing purchasing power.",
-      "4 Causes of Inflation: (1) Demand-pull, (2) Cost-push (supply shock), (3) Money supply growing faster than real GDP, (4) Wage-price spiral."
+      "Defender = existing asset currently in use; Challenger = proposed new replacement asset.",
+      "Four Major Reasons for Replacement: (1) Physical impairment/deterioration, (2) Altered requirements, (3) Technology, (4) Financing.",
+      "Six Factors in Replacement Studies: (1) Acceptance of past errors (only future cash flows matter), (2) Sunk costs, (3) Existing asset value & outsider viewpoint, (4) Economic life of the challenger, (5) Remaining life of the defender, (6) Income tax considerations.",
+      "Outsider Viewpoint (Opportunity Cost Approach): Defender Total Capital Investment = Fair Market Value (trade-in/second-hand value) + any upgrade/repair cost needed to make it comparable to the challenger.",
+      "Unamortized Value (Book Loss) = Book Value - Market Value is a SUNK COST and is irrelevant except for income tax purposes.",
+      "Economic Life: The life that minimizes Equivalent Uniform Annual Cost (EUAC) of owning and operating the asset (often shorter than useful/physical life).",
+      "Inflation vs Deflation: Inflation = price increases over time reducing purchasing power; Deflation = decrease in average prices increasing purchasing power.",
+      "Four Causes of Inflation: (1) Demand-pull, (2) Cost-push (supply shock inflation), (3) Money supply growing faster than real GDP, (4) Wage-price spiral."
+    ],
+    "audioScript": [
+      "Welcome to Engineering Economics, Module 7: Replacement Analysis, Finals Handout 1.",
+      "First, know the two core roles: the Defender is the existing asset currently in use, and the Challenger is the proposed new replacement asset.",
+      "There are four major reasons for replacement: First, physical impairment or deterioration. Second, altered requirements. Third, technology. Fourth, financing.",
+      "There are six key factors in replacement studies: One, acceptance of past errors, because only future cash flows matter. Two, sunk costs. Three, existing asset value and the outsider viewpoint. Four, economic life of the challenger. Five, remaining life of the defender. Six, income tax considerations.",
+      "Under the Outsider Viewpoint, also called the Opportunity Cost Approach, the Defender's total capital investment equals its Fair Market Value—its trade-in or second-hand value—plus any upgrade or repair cost needed to make it comparable to the challenger.",
+      "Unamortized Value, or Book Loss, equals Book Value minus Market Value. Remember: this is a sunk cost, so it is irrelevant to the decision except for income tax purposes.",
+      "Economic Life is the service life that minimizes the Equivalent Uniform Annual Cost, or E U A C, of owning and operating the asset. It is often shorter than physical or useful life. To decide between defender and challenger, choose the highest or least negative Present Worth, or the lowest E U A C.",
+      "Finally, Inflation and Deflation. Inflation is a rise in prices over time that reduces purchasing power. Deflation is a decrease in average prices that increases purchasing power. The four causes of inflation are: Demand-pull, Cost-push—also called supply shock inflation—money supply growing faster than real G D P, and the wage-price spiral."
     ],
     "quiz": [
       {"q": "Under the Outsider Viewpoint, what is the Defender's capital investment?", "a": "Fair Market Value plus any upgrade/repair costs needed to match the challenger."},
@@ -87,16 +113,28 @@ pub fn handouts_json() -> &'static str {
     "module": "08 Evaluating Projects with Benefit/Cost Ratio (08 Handout 1)",
     "formulas": [
       "Basic B/C = PW(B)/PW(C) = AW(B)/AW(C) = FW(B)/FW(C)",
-      "Conventional B/C = (B - D) / C",
-      "Modified B/C = (B - D - M&O) / Initial Investment",
+      "Conventional B/C = (Benefits - Disbenefits) / Costs = (B - D) / C",
+      "Modified B/C = (Benefits - Disbenefits - M&O Costs) / Initial Investment",
       "Decision Rule: Accept if B/C >= 1.0 | Reject if B/C < 1.0"
     ],
     "points": [
-      "Public Sector Projects: Government-authorized, financed (taxes, bonds, fees), operated for public good at no profit; large, long-lived (30-50+ yrs), lower interest rates.",
-      "Benefits (B) = favorable public consequences; Costs (C) = government disbursements; Disbenefits (D) = negative public consequences.",
-      "Convert all cash flows to a common equivalent unit (PW, AW, or FW) first.",
-      "In Modified B/C, salvage value is included in the denominator as a negative cost.",
-      "Conventional and Modified B/C always yield the same accept/reject decision (accept if B/C >= 1.0)."
+      "Public Sector Projects: Government-authorized, financed (taxes, bonds, fees), operated for public good at no profit; typically large, long-lived (30-50+ years), with lower interest rates than private projects.",
+      "Benefits (B): Favorable consequences to the public.",
+      "Costs (C): Monetary disbursements required of the government.",
+      "Disbenefits (D): Negative consequences to the public.",
+      "All cash flows must be converted to a common equivalent unit (PW, AW, or FW) before computing the B/C ratio.",
+      "In the Modified B/C Ratio, salvage value is included in the denominator as a negative cost.",
+      "Decision Rule: Accept if B/C >= 1.0; reject if B/C < 1.0. Both Conventional and Modified B/C ratios always yield the exact same accept/reject decision."
+    ],
+    "audioScript": [
+      "Welcome to Engineering Economics, Module 8: Evaluating Projects with Benefit-Cost Ratio, Finals Handout 1.",
+      "Public Sector Projects are government-authorized, financed through taxes, bonds, or fees, and operated for the public good at no profit. They are typically large, long-lived—30 to 50 years or more—with lower interest rates than private projects.",
+      "Know the three definitions: Benefits, B, are favorable consequences to the public. Costs, C, are monetary disbursements required of the government. Disbenefits, D, are negative consequences to the public.",
+      "Before calculating any Benefit-Cost ratio, always convert all cash flows to a common equivalent unit: Present Worth, Annual Worth, or Future Worth.",
+      "Three formulas to memorize: First, Basic B over C equals Present Worth of benefits divided by Present Worth of costs—or Annual Worth over Annual Worth, or Future Worth over Future Worth.",
+      "Second, Conventional B over C equals Benefits minus Disbenefits, all divided by Costs.",
+      "Third, Modified B over C equals Benefits minus Disbenefits minus Maintenance and Operating costs, all divided by Initial Investment. Remember: salvage value goes in the denominator as a negative cost.",
+      "Decision rule: If the Benefit-Cost ratio is greater than or equal to 1.0, accept the project. If it is less than 1.0, reject it. Both Conventional and Modified B over C ratios always give the exact same accept or reject decision."
     ],
     "quiz": [
       {"q": "Where does salvage value go in Modified B/C?", "a": "In the denominator as a negative cost."},

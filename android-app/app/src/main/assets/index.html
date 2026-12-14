@@ -8,20 +8,22 @@
   :root { --accent:#2563eb; --bg:#0b1120; --surface:#111827; --surface2:#1e293b; --border:#243044; --text:#f8fafc; --muted:#94a3b8; }
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
   body { margin:0; font-family:system-ui,-apple-system,Roboto,sans-serif; background:var(--bg); color:var(--text); padding-bottom:76px; }
-  header { background:linear-gradient(135deg,var(--accent),#0f172a 85%); padding:18px 16px 14px; position:sticky; top:0; z-index:20; border-bottom:1px solid rgba(255,255,255,.08); }
-  .brand-title { font-size:1.25rem; font-weight:800; margin:0; }
-  .brand-sub { font-size:.8rem; color:rgba(255,255,255,.82); margin-top:3px; }
+  header { background:linear-gradient(135deg,var(--accent),#0f172a 85%); padding:16px 16px 12px; position:sticky; top:0; z-index:20; border-bottom:1px solid rgba(255,255,255,.08); }
+  .brand-title { font-size:1.2rem; font-weight:800; margin:0; }
+  .brand-sub { font-size:.78rem; color:rgba(255,255,255,.82); margin-top:2px; }
   .container { padding:14px; max-width:720px; margin:0 auto; }
   .panel { display:none; }
   .panel.active { display:block; }
   .pills { display:flex; gap:7px; overflow-x:auto; padding-bottom:6px; margin-bottom:10px; }
-  .pill { flex:0 0 auto; border:1px solid var(--border); background:var(--surface2); color:#cbd5e1; padding:7px 13px; border-radius:999px; font-size:.82rem; font-weight:600; cursor:pointer; }
+  .pill { flex:0 0 auto; border:1px solid var(--border); background:var(--surface2); color:#cbd5e1; padding:7px 13px; border-radius:999px; font-size:.8rem; font-weight:600; cursor:pointer; }
   .pill.active { background:var(--accent); border-color:var(--accent); color:#fff; }
   .search { width:100%; padding:11px 13px; border-radius:12px; border:1px solid var(--border); background:var(--surface); color:var(--text); font-size:.92rem; margin-bottom:12px; }
   .card { background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:14px; margin-bottom:12px; }
-  .badges { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:6px; }
+  .badges { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:6px; align-items:center; justify-content:space-between; }
+  .badge-grp { display:flex; gap:6px; flex-wrap:wrap; }
   .badge { font-size:.7rem; font-weight:700; padding:3px 8px; border-radius:999px; background:var(--surface2); color:#93c5fd; }
   .badge.final { background:rgba(37,99,235,.25); color:#bfdbfe; border:1px solid var(--accent); }
+  .listen-chip { background:rgba(16,185,129,.18); color:#6ee7b7; border:1px solid rgba(16,185,129,.45); font-size:.72rem; font-weight:700; padding:4px 10px; border-radius:999px; cursor:pointer; }
   .mod-title { font-size:1rem; font-weight:700; margin:4px 0 8px; }
   .formula { background:#090f1d; border-left:3px solid var(--accent); padding:8px 10px; border-radius:6px; font-family:ui-monospace,monospace; font-size:.8rem; color:#e2e8f0; margin:6px 0; white-space:pre-wrap; }
   ul { padding-left:18px; margin:8px 0 4px; }
@@ -30,23 +32,28 @@
   .quiz-q { background:#0f172a; border:1px solid var(--border); border-radius:10px; padding:10px; margin-top:7px; cursor:pointer; }
   .quiz-a { display:none; margin-top:6px; color:#86efac; font-size:.85rem; }
   .quiz-q.open .quiz-a { display:block; }
-  .btn { width:100%; padding:12px 16px; border:none; border-radius:12px; background:var(--accent); color:#fff; font-weight:700; font-size:.92rem; cursor:pointer; margin-top:8px; }
+  .btn { width:100%; padding:12px 16px; border:none; border-radius:12px; background:var(--accent); color:#fff; font-weight:700; font-size:.9rem; cursor:pointer; margin-top:8px; }
   .btn.secondary { background:var(--surface2); color:#e2e8f0; border:1px solid var(--border); }
+  .row { display:flex; gap:8px; margin-top:8px; }
+  .row .btn { margin-top:0; }
   .qr-frame { background:#fff; padding:14px; border-radius:14px; display:inline-block; margin:12px auto; }
   .center { text-align:center; }
   .cal-day { font-size:.78rem; color:#93c5fd; font-weight:700; text-transform:uppercase; }
   .cal-time { font-size:.85rem; color:#fde68a; font-weight:700; margin-top:4px; }
   .cal-room { font-size:.82rem; color:var(--muted); margin-top:3px; }
   label { display:block; font-size:.8rem; color:var(--muted); margin:10px 0 4px; }
-  input[type="text"] { width:100%; padding:10px 12px; border-radius:10px; border:1px solid var(--border); background:#0f172a; color:var(--text); font-size:.9rem; }
+  input[type="text"], select { width:100%; padding:10px 12px; border-radius:10px; border:1px solid var(--border); background:#0f172a; color:var(--text); font-size:.9rem; }
   .swatches { display:flex; gap:10px; margin-top:6px; }
   .swatch { width:32px; height:32px; border-radius:999px; cursor:pointer; border:2px solid transparent; }
   .swatch.active { border-color:#fff; transform:scale(1.1); }
   .status { font-size:.84rem; color:#93c5fd; margin-top:10px; white-space:pre-wrap; }
-  nav { position:fixed; bottom:0; left:0; right:0; height:64px; background:#0f172a; border-top:1px solid var(--border); display:grid; grid-template-columns:repeat(4,1fr); z-index:30; }
-  .nav-btn { background:none; border:none; color:var(--muted); font-size:.72rem; font-weight:600; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; cursor:pointer; }
+  .now-playing { background:#0f172a; border:1px solid var(--accent); border-radius:12px; padding:12px; margin:10px 0; }
+  .track-item { padding:10px 12px; border-radius:10px; border:1px solid var(--border); background:#0f172a; margin-top:8px; cursor:pointer; display:flex; justify-content:space-between; align-items:center; gap:8px; }
+  .track-item.playing { border-color:#10b981; background:rgba(16,185,129,.12); }
+  nav { position:fixed; bottom:0; left:0; right:0; height:64px; background:#0f172a; border-top:1px solid var(--border); display:grid; grid-template-columns:repeat(5,1fr); z-index:30; }
+  .nav-btn { background:none; border:none; color:var(--muted); font-size:.66rem; font-weight:600; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; cursor:pointer; }
   .nav-btn.active { color:#fff; border-top:2px solid var(--accent); }
-  .nav-icon { font-size:1.1rem; }
+  .nav-icon { font-size:1.05rem; }
 </style>
 </head>
 <body>
@@ -55,12 +62,66 @@
   <div class="brand-sub" id="hdrSub">STI College Kalibo · BSCPE 3-1 · Rust Native Core</div>
 </header>
 <div class="container">
+  <!-- REVIEW TAB -->
   <section id="tab-review" class="panel active">
     <div class="pills" id="quarterPills"></div>
     <div class="pills" id="subjectPills"></div>
     <input class="search" id="searchInput" type="search" placeholder="Search formulas, terms, modules..." oninput="renderHandouts()" />
     <div id="handoutList"></div>
   </section>
+
+  <!-- AUDIOBOOK TAB -->
+  <section id="tab-audio" class="panel">
+    <div class="card">
+      <div class="cal-day">Offline Hands-Free Study · Sleep &amp; Work Mode</div>
+      <div class="mod-title">Handout Audiobook Player</div>
+      <div class="now-playing">
+        <div id="audioTrackTitle" style="font-weight:700;font-size:.95rem">Ready to play Finals Audiobook</div>
+        <div id="audioChunkText" style="font-size:.82rem;color:#cbd5e1;margin-top:6px;line-height:1.45">Tap Play Finals Playlist below or pick any chapter to listen continuously with screen off.</div>
+        <div id="audioMeta" style="font-size:.75rem;color:#93c5fd;margin-top:6px">Idle · Offline Android TTS</div>
+      </div>
+      <div class="row">
+        <button class="btn secondary" onclick="audioPrev()">⏮ Prev</button>
+        <button class="btn" id="playPauseBtn" onclick="toggleAudioPlay()">▶ Play</button>
+        <button class="btn secondary" onclick="audioNext()">Next ⏭</button>
+      </div>
+      <div class="row">
+        <button class="btn secondary" onclick="playQuarterPlaylist('Final')">🎧 Play All Finals</button>
+        <button class="btn secondary" onclick="playQuarterPlaylist('All')">📚 Play All Quarters</button>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <div style="flex:1">
+          <label style="margin-top:0">Voice Speed</label>
+          <select id="speedSelect" onchange="updateSpeed()">
+            <option value="0.75">0.75x (Sleep / Calm)</option>
+            <option value="0.9">0.9x (Relaxed)</option>
+            <option value="1.0" selected>1.0x (Normal)</option>
+            <option value="1.2">1.2x (Brisk)</option>
+            <option value="1.4">1.4x (Fast Review)</option>
+          </select>
+        </div>
+        <div style="flex:1">
+          <label style="margin-top:0">Sleep Timer</label>
+          <select id="sleepSelect" onchange="updateSleepTimer()">
+            <option value="0" selected>Off</option>
+            <option value="15">15 minutes</option>
+            <option value="30">30 minutes</option>
+            <option value="45">45 minutes</option>
+            <option value="60">60 minutes</option>
+          </select>
+        </div>
+      </div>
+      <label style="display:flex;align-items:center;gap:8px;margin-top:10px;color:#e2e8f0">
+        <input type="checkbox" id="loopToggle" checked /> Loop playlist continuously (great for sleeping/working)
+      </label>
+    </div>
+    <div class="card">
+      <div class="mod-title">Chapters (Tap to Listen)</div>
+      <div id="audioChapterList"></div>
+    </div>
+  </section>
+
+  <!-- CALENDAR TAB -->
   <section id="tab-calendar" class="panel">
     <div class="card">
       <div class="cal-day">STI College Kalibo · Tertiary Departmental Finals</div>
@@ -69,6 +130,8 @@
     </div>
     <div id="scheduleList"></div>
   </section>
+
+  <!-- SHARE TAB -->
   <section id="tab-share" class="panel">
     <div class="card center">
       <div class="mod-title">Share with Friends over Local Wi-Fi</div>
@@ -82,6 +145,8 @@
       <div id="onlineQr" style="margin-top:8px"></div>
     </div>
   </section>
+
+  <!-- BRAND & UPDATE TAB -->
   <section id="tab-settings" class="panel">
     <div class="card">
       <div class="mod-title">Brand Your Reviewer App</div>
@@ -102,12 +167,15 @@
     </div>
   </section>
 </div>
+
 <nav>
-  <button class="nav-btn active" onclick="openTab('review', this)"><span class="nav-icon">📚</span>Review</button>
-  <button class="nav-btn" onclick="openTab('calendar', this)"><span class="nav-icon">📅</span>Calendar</button>
-  <button class="nav-btn" onclick="openTab('share', this)"><span class="nav-icon">📡</span>Share</button>
-  <button class="nav-btn" onclick="openTab('settings', this)"><span class="nav-icon">✨</span>Brand &amp; OTA</button>
+  <button class="nav-btn active" id="nav-review" onclick="openTab('review', this)"><span class="nav-icon">📚</span>Review</button>
+  <button class="nav-btn" id="nav-audio" onclick="openTab('audio', this)"><span class="nav-icon">🎧</span>Audio</button>
+  <button class="nav-btn" id="nav-calendar" onclick="openTab('calendar', this)"><span class="nav-icon">📅</span>Calendar</button>
+  <button class="nav-btn" id="nav-share" onclick="openTab('share', this)"><span class="nav-icon">📡</span>Share</button>
+  <button class="nav-btn" id="nav-settings" onclick="openTab('settings', this)"><span class="nav-icon">✨</span>Brand</button>
 </nav>
+
 <script>
 const hasBridge = typeof window.AndroidBridge !== "undefined";
 const QUARTERS = ["Final","Pre-final","Midterm","Prelim","All"];
@@ -117,6 +185,14 @@ let handouts=[], schedule=[], activeQuarter="Final", activeSubject="All", wifiRu
 let updaterConfig={workerLatestUrl:"https://sti-reviewer-updater.kaelbuilds-apps.workers.dev/latest",workerDownloadUrl:"https://sti-reviewer-updater.kaelbuilds-apps.workers.dev/download"};
 let appVersion={versionName:"1.0.0",versionCode:10000,packageId:"edu.sti.kalibo.reviewer"};
 let brand=JSON.parse(localStorage.getItem("reviewer_brand")||"null")||{name:"STI Exam Reviewer",subtitle:"STI College Kalibo · BSCPE 3-1",accent:"#2563eb"};
+
+// Audiobook state
+let audioQueue = []; // [{ handoutId, title, chunks: [str] }]
+let trackIdx = 0;
+let chunkIdx = 0;
+let isPlaying = false;
+let speechRate = 1.0;
+
 function applyBrand(){
   document.documentElement.style.setProperty("--accent",brand.accent);
   document.getElementById("hdrTitle").textContent=brand.name;
@@ -137,7 +213,7 @@ function openTab(id,btn){
   document.querySelectorAll(".panel").forEach(p=>p.classList.remove("active"));
   document.querySelectorAll(".nav-btn").forEach(b=>b.classList.remove("active"));
   document.getElementById("tab-"+id).classList.add("active");
-  btn.classList.add("active");
+  if(btn) btn.classList.add("active");
 }
 function renderPills(){
   document.getElementById("quarterPills").innerHTML=QUARTERS.map(q=>`<button class="pill ${q===activeQuarter?'active':''}" onclick="setQuarter('${q}')">${q==='Final'?'★ Finals':q}</button>`).join("");
@@ -155,7 +231,10 @@ function renderHandouts(){
   });
   document.getElementById("handoutList").innerHTML=filtered.length?filtered.map(h=>`
     <div class="card">
-      <div class="badges"><span class="badge ${h.quarter==='Final'?'final':''}">${h.quarter}</span><span class="badge">${h.subject}</span></div>
+      <div class="badges">
+        <div class="badge-grp"><span class="badge ${h.quarter==='Final'?'final':''}">${h.quarter}</span><span class="badge">${h.subject}</span></div>
+        <button class="listen-chip" onclick="listenToHandout('${h.id}')">🎧 Listen</button>
+      </div>
       <div class="mod-title">${h.module}</div>
       ${(h.formulas||[]).map(f=>`<div class="formula">${f}</div>`).join("")}
       <ul>${(h.points||[]).map(p=>`<li>${p}</li>`).join("")}</ul>
@@ -165,6 +244,142 @@ function renderHandouts(){
 function renderSchedule(){
   document.getElementById("scheduleList").innerHTML=schedule.map(ev=>`<div class="card"><div class="cal-day">${ev.day}</div><div class="mod-title">${ev.subject}</div><div class="cal-time">${ev.time}</div><div class="cal-room">${ev.room} · ${ev.section}</div></div>`).join("");
 }
+
+// --- AUDIOBOOK ENGINE ---
+function buildChunksForHandout(h) {
+  const chunks = [];
+  chunks.push(`${h.subject}. ${h.quarter} quarter. ${h.module}.`);
+  if (h.audioScript && h.audioScript.length) {
+    h.audioScript.forEach(s => chunks.push(s));
+  } else {
+    (h.points || []).forEach(p => chunks.push(p));
+    (h.formulas || []).forEach(f => chunks.push("Key formula: " + f));
+  }
+  if (h.quiz && h.quiz.length) {
+    chunks.push("Quick self check questions for " + h.module + ".");
+    h.quiz.forEach((item, i) => {
+      chunks.push(`Question ${i+1}: ${item.q} ... Answer: ${item.a}`);
+    });
+  }
+  return chunks;
+}
+
+function renderAudioChapters() {
+  const currentId = audioQueue[trackIdx] ? audioQueue[trackIdx].handoutId : null;
+  document.getElementById("audioChapterList").innerHTML = handouts.map(h => `
+    <div class="track-item ${h.id === currentId && isPlaying ? 'playing' : ''}" onclick="listenToHandout('${h.id}')">
+      <div>
+        <div style="font-size:.72rem;color:#93c5fd;font-weight:700">${h.quarter} · ${h.subject}</div>
+        <div style="font-size:.88rem;font-weight:600;margin-top:2px">${h.module}</div>
+      </div>
+      <span style="font-size:1.1rem">${h.id === currentId && isPlaying ? '🔊' : '▶'}</span>
+    </div>
+  `).join("");
+}
+
+function playQuarterPlaylist(quarter) {
+  const list = quarter === "All" ? handouts : handouts.filter(h => h.quarter === quarter);
+  audioQueue = list.map(h => ({ handoutId: h.id, title: `${h.subject} — ${h.module}`, chunks: buildChunksForHandout(h) }));
+  trackIdx = 0; chunkIdx = 0;
+  startCurrentChunk();
+}
+
+function listenToHandout(id) {
+  openTab('audio', document.getElementById('nav-audio'));
+  audioQueue = handouts.map(h => ({ handoutId: h.id, title: `${h.subject} — ${h.module}`, chunks: buildChunksForHandout(h) }));
+  const found = audioQueue.findIndex(x => x.handoutId === id);
+  trackIdx = found >= 0 ? found : 0;
+  chunkIdx = 0;
+  startCurrentChunk();
+}
+
+function startCurrentChunk() {
+  if (!audioQueue.length) playQuarterPlaylist('Final');
+  if (!audioQueue.length) return;
+  const track = audioQueue[trackIdx];
+  const text = track.chunks[chunkIdx];
+  isPlaying = true;
+  document.getElementById("playPauseBtn").textContent = "⏸ Pause";
+  document.getElementById("audioTrackTitle").textContent = track.title;
+  document.getElementById("audioChunkText").textContent = text;
+  document.getElementById("audioMeta").textContent = `Chapter ${trackIdx+1}/${audioQueue.length} · Part ${chunkIdx+1}/${track.chunks.length} · ${speechRate}x`;
+  renderAudioChapters();
+  if (hasBridge) {
+    window.AndroidBridge.speakText(text, `t${trackIdx}_c${chunkIdx}`, speechRate);
+  } else if ('speechSynthesis' in window) {
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.rate = speechRate;
+    u.onend = () => window.onAudioChunkDone(`t${trackIdx}_c${chunkIdx}`);
+    window.speechSynthesis.speak(u);
+  }
+}
+
+function toggleAudioPlay() {
+  if (isPlaying) {
+    isPlaying = false;
+    document.getElementById("playPauseBtn").textContent = "▶ Resume";
+    document.getElementById("audioMeta").textContent = "Paused";
+    if (hasBridge) window.AndroidBridge.stopSpeaking();
+    else if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+    renderAudioChapters();
+  } else {
+    if (!audioQueue.length) playQuarterPlaylist('Final');
+    else startCurrentChunk();
+  }
+}
+
+function audioNext() {
+  if (!audioQueue.length) return;
+  trackIdx = (trackIdx + 1) % audioQueue.length;
+  chunkIdx = 0;
+  startCurrentChunk();
+}
+function audioPrev() {
+  if (!audioQueue.length) return;
+  trackIdx = (trackIdx - 1 + audioQueue.length) % audioQueue.length;
+  chunkIdx = 0;
+  startCurrentChunk();
+}
+function updateSpeed() {
+  speechRate = parseFloat(document.getElementById("speedSelect").value) || 1.0;
+  if (isPlaying) startCurrentChunk();
+}
+function updateSleepTimer() {
+  const mins = parseInt(document.getElementById("sleepSelect").value, 10) || 0;
+  if (hasBridge) window.AndroidBridge.setSleepTimer(mins);
+  document.getElementById("audioMeta").textContent = mins > 0 ? `Sleep timer set: ${mins} min` : `Sleep timer off`;
+}
+
+window.onAudioChunkDone = function(uid) {
+  if (!isPlaying) return;
+  const track = audioQueue[trackIdx];
+  if (!track) return;
+  if (chunkIdx + 1 < track.chunks.length) {
+    chunkIdx++;
+    startCurrentChunk();
+  } else if (trackIdx + 1 < audioQueue.length) {
+    trackIdx++;
+    chunkIdx = 0;
+    startCurrentChunk();
+  } else if (document.getElementById("loopToggle").checked) {
+    trackIdx = 0;
+    chunkIdx = 0;
+    startCurrentChunk();
+  } else {
+    isPlaying = false;
+    document.getElementById("playPauseBtn").textContent = "▶ Play";
+    document.getElementById("audioMeta").textContent = "Finished playlist";
+    renderAudioChapters();
+  }
+};
+window.onSleepTimerExpired = function() {
+  isPlaying = false;
+  document.getElementById("playPauseBtn").textContent = "▶ Play";
+  document.getElementById("audioMeta").textContent = "Sleep timer ended — playback stopped.";
+  renderAudioChapters();
+};
+
 function toggleWifi(){
   if(!hasBridge){document.getElementById("wifiInfo").innerHTML="Run inside the Android app to start the Rust Wi-Fi server.";return;}
   const btn=document.getElementById("wifiBtn");
@@ -212,7 +427,7 @@ function init(){
     document.getElementById("onlineQr").innerHTML=`<div class="qr-frame">${onlineQr}</div><div style="font-size:.78rem;color:#93c5fd">${updaterConfig.workerDownloadUrl}</div>`;
   }
   document.getElementById("versionInfo").textContent=`Installed: v${appVersion.versionName} (code ${appVersion.versionCode}) · Package: ${appVersion.packageId}`;
-  applyBrand();renderPills();renderHandouts();renderSchedule();
+  applyBrand();renderPills();renderHandouts();renderSchedule();renderAudioChapters();
 }
 init();
 </script>
