@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       version_tag:
-        description: 'Release version tag (e.g. v1.0.1)'
+        description: 'Release version tag (e.g. v1.0.2)'
         required: false
-        default: 'v1.0.1'
+        default: 'v1.0.2'
 
 permissions:
   contents: write
@@ -29,7 +29,7 @@ jobs:
           elif [[ "${{ github.ref }}" == refs/tags/v* ]]; then
             TAG="${{ github.ref_name }}"
           else
-            TAG="v1.0.1"
+            TAG="v1.0.2"
           fi
           CLEAN="${TAG#v}"
           IFS='.' read -r MAJ MIN PAT <<< "$CLEAN"
@@ -65,18 +65,15 @@ jobs:
         with:
           gradle-version: '8.7'
 
-      - name: Fetch Studio Human-Voiced Audiobook MP3s
+      - name: Fetch All 14 Studio Human-Voiced Audiobook MP3s (Prelim to Final)
         run: |
           mkdir -p android-app/app/src/main/assets/audio
-          curl -sS -fL "https://drive.google.com/uc?export=download&id=1EU-zE8kYtPEYXkuCNLdzKF5iW61dpK2u" -o android-app/app/src/main/assets/audio/mss-06.mp3
-          curl -sS -fL "https://drive.google.com/uc?export=download&id=1qpEP70AMFtR_4iV9dYizFKF3MWnalF6K" -o android-app/app/src/main/assets/audio/econ-07.mp3
-          curl -sS -fL "https://drive.google.com/uc?export=download&id=105HKrDsR05xZmKU_o7i8jbzCzyTBDB99" -o android-app/app/src/main/assets/audio/econ-08.mp3
+          curl -sS -fL "https://drive.google.com/uc?export=download&id=1vefpvhe4ji0htVk6zlA9ZLtG44cyQ5sw" -o "${{ runner.temp }}/audio-pack.zip"
+          unzip -o "${{ runner.temp }}/audio-pack.zip" -d android-app/app/src/main/assets/audio/
           ls -lh android-app/app/src/main/assets/audio/
-          for f in mss-06.mp3 econ-07.mp3 econ-08.mp3; do
-            SIZE=$(stat -c%s "android-app/app/src/main/assets/audio/$f")
-            echo "$f: $SIZE bytes"
-            test "$SIZE" -gt 500000
-          done
+          COUNT=$(ls -1 android-app/app/src/main/assets/audio/*.mp3 | wc -l)
+          echo "Total bundled studio MP3 tracks: $COUNT"
+          test "$COUNT" -eq 14
 
       - name: Decode persistent Android signing keystore
         run: |
@@ -107,9 +104,8 @@ jobs:
           tag_name: ${{ steps.version.outputs.tag }}
           name: STI Exam Reviewer ${{ steps.version.outputs.tag }}
           body: |
-            Signed Android APK built with Rust native core (`arm64-v8a` + `armeabi-v7a`) using the persistent `reviewer_key` signing keystore (seamless in-app upgrade over v1.0.0).
-            - Studio Human-Voiced Offline Audiobook MP3s for all Finals handouts (Modules 06, 07, 08) with scrubbable seek bar, pause/resume, live speed control, loop, and sleep timer
-            - Upgraded natural neural voice selection for Prelim to Pre-final fallback chapters
-            - Crisp inline SVG vector icons across the entire UI (zero emojis)
-            - Built-in Dec 15-17 Final Exam Calendar, Brandable UI, Rust Local Wi-Fi & QR Sharing, and Cloudflare Worker OTA Updates
+            Signed Android APK built with Rust native core (`arm64-v8a` + `armeabi-v7a`) using the persistent `reviewer_key` signing keystore (seamless in-app upgrade over v1.0.0/v1.0.1).
+            - Interactive Quiz Tab: Shuffled multiple-choice quizzes for every quarter (Prelim, Midterm, Pre-final, Final) AND Whole Course across all 6 BSCPE 3-1 subjects, with instant feedback, explanations, score tracking, and Retry Missed mode
+            - Complete 14/14 Studio Human-Voiced Offline Audiobooks: Every module from Prelim to Final now has natural human narration baked offline inside the APK
+            - Crisp SVG vector icons throughout (zero emojis), Exam Calendar, Brandable UI, Local Wi-Fi & QR Sharing, and Cloudflare Worker OTA Updates
           files: ${{ runner.temp }}/sti-exam-reviewer-${{ steps.version.outputs.tag }}.apk

@@ -57,12 +57,29 @@
   .track-item.playing { border-color:#10b981; background:rgba(16,185,129,.12); }
   .track-icon { color:#94a3b8; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
   .track-item.playing .track-icon { color:#6ee7b7; }
-  nav { position:fixed; bottom:0; left:0; right:0; height:64px; background:#0f172a; border-top:1px solid var(--border); display:grid; grid-template-columns:repeat(5,1fr); z-index:30; }
-  .nav-btn { background:none; border:none; color:var(--muted); font-size:.66rem; font-weight:600; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; cursor:pointer; }
+  /* Interactive Quiz styles */
+  .progress-track { height:7px; background:#0f172a; border-radius:999px; overflow:hidden; margin:10px 0 12px; border:1px solid var(--border); }
+  .progress-fill { height:100%; background:var(--accent); width:0%; transition:width .25s ease; }
+  .q-meta { display:flex; justify-content:space-between; align-items:center; font-size:.76rem; color:var(--muted); gap:8px; }
+  .q-prompt { font-size:1rem; font-weight:700; line-height:1.45; margin:10px 0 12px; color:#f8fafc; }
+  .opt-btn { width:100%; text-align:left; padding:12px 13px; border-radius:11px; border:1px solid var(--border); background:#0f172a; color:#e2e8f0; font-size:.88rem; line-height:1.35; cursor:pointer; margin-bottom:8px; display:flex; align-items:flex-start; gap:10px; transition:border-color .15s, background .15s; }
+  .opt-btn:hover { border-color:#475569; }
+  .opt-btn .opt-key { flex:0 0 24px; height:24px; border-radius:6px; background:var(--surface2); color:#93c5fd; font-weight:700; font-size:.78rem; display:inline-flex; align-items:center; justify-content:center; }
+  .opt-btn.correct { border-color:#10b981; background:rgba(16,185,129,.16); color:#ecfdf5; }
+  .opt-btn.correct .opt-key { background:#10b981; color:#022c22; }
+  .opt-btn.wrong { border-color:#ef4444; background:rgba(239,68,68,.16); color:#fef2f2; }
+  .opt-btn.wrong .opt-key { background:#ef4444; color:#fff; }
+  .opt-btn:disabled { cursor:default; }
+  .q-exp { margin-top:8px; padding:10px 12px; border-radius:10px; background:#090f1d; border-left:3px solid #10b981; font-size:.84rem; line-height:1.45; color:#cbd5e1; }
+  .q-exp.wrong-exp { border-left-color:#ef4444; }
+  .score-ring { font-size:2.2rem; font-weight:800; color:#6ee7b7; margin:8px 0 4px; }
+  .missed-item { background:#0f172a; border:1px solid var(--border); border-radius:10px; padding:10px; margin-top:8px; font-size:.84rem; }
+  nav { position:fixed; bottom:0; left:0; right:0; height:64px; background:#0f172a; border-top:1px solid var(--border); display:grid; grid-template-columns:repeat(6,1fr); z-index:30; }
+  .nav-btn { background:none; border:none; color:var(--muted); font-size:.63rem; font-weight:600; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; cursor:pointer; padding:4px 2px; }
   .nav-btn.active { color:#fff; border-top:2px solid var(--accent); }
   .ico { width:18px; height:18px; flex-shrink:0; display:inline-block; }
   .ico-sm { width:14px; height:14px; flex-shrink:0; display:inline-block; }
-  .ico-nav { width:20px; height:20px; flex-shrink:0; display:block; }
+  .ico-nav { width:19px; height:19px; flex-shrink:0; display:block; }
 </style>
 </head>
 <body>
@@ -79,19 +96,68 @@
     <div id="handoutList"></div>
   </section>
 
+  <!-- INTERACTIVE QUIZ TAB -->
+  <section id="tab-quiz" class="panel">
+    <div id="quizSetupCard" class="card">
+      <div class="cal-day">Interactive Practice Exam · All Quarters &amp; Subjects</div>
+      <div class="mod-title">Build Your Quiz</div>
+      <label style="margin-top:6px">Quarter Scope</label>
+      <div class="pills" id="quizQuarterPills"></div>
+      <label style="margin-top:4px">Subject Filter</label>
+      <div class="pills" id="quizSubjectPills"></div>
+      <div id="quizPoolInfo" style="font-size:.82rem;color:#93c5fd;margin:6px 0 4px"></div>
+      <div class="row">
+        <button class="btn" onclick="startQuiz(false)">
+          <svg class="ico" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+          Start Shuffled Quiz
+        </button>
+      </div>
+    </div>
+
+    <div id="quizActiveCard" class="card" style="display:none">
+      <div class="q-meta">
+        <span id="qCounter">Question 1 / 10</span>
+        <span id="qScoreLive" style="color:#6ee7b7;font-weight:700">Score: 0</span>
+      </div>
+      <div class="progress-track"><div class="progress-fill" id="qProgressFill"></div></div>
+      <div class="badge-grp" id="qBadges"></div>
+      <div class="q-prompt" id="qPrompt"></div>
+      <div id="qOptions"></div>
+      <div id="qExplanation" class="q-exp" style="display:none"></div>
+      <div class="row" style="margin-top:10px">
+        <button class="btn secondary" style="flex:0 0 36%" onclick="exitQuiz()">Change Topic</button>
+        <button class="btn" id="qNextBtn" style="display:none" onclick="nextQuizQuestion()">Next Question</button>
+      </div>
+    </div>
+
+    <div id="quizResultCard" class="card" style="display:none">
+      <div class="center">
+        <div class="cal-day">Quiz Complete</div>
+        <div class="score-ring" id="qFinalPct">0%</div>
+        <div id="qFinalSummary" style="font-size:.9rem;color:#cbd5e1;margin-bottom:10px"></div>
+      </div>
+      <div class="row">
+        <button class="btn secondary" id="qRetryMissedBtn" style="display:none" onclick="retryMissedQuiz()">Retry Missed</button>
+        <button class="btn" onclick="startQuiz(false)">Retake Shuffled</button>
+      </div>
+      <button class="btn secondary" onclick="exitQuiz()">Back to Quiz Setup</button>
+      <div id="qMissedList" style="margin-top:12px"></div>
+    </div>
+  </section>
+
   <!-- AUDIOBOOK TAB -->
   <section id="tab-audio" class="panel">
     <div class="card">
-      <div class="cal-day">Offline Hands-Free Study · Studio Human Narration</div>
+      <div class="cal-day">Offline Hands-Free Study · Studio Human Narration (All 14 Modules)</div>
       <div class="mod-title">Handout Audiobook Player</div>
       <div class="now-playing">
-        <div id="audioTrackTitle" style="font-weight:700;font-size:.95rem">Ready to play Finals Audiobook</div>
-        <div id="audioChunkText" style="font-size:.82rem;color:#cbd5e1;margin-top:6px;line-height:1.45">All Finals handouts feature natural studio human narration stored offline inside the app. Tap Play All Finals or pick any chapter below.</div>
+        <div id="audioTrackTitle" style="font-weight:700;font-size:.95rem">Ready to play Audiobook</div>
+        <div id="audioChunkText" style="font-size:.82rem;color:#cbd5e1;margin-top:6px;line-height:1.45">All 14 modules from Prelim to Final include studio human narration stored offline inside the app. Tap Play All Finals or pick any chapter below.</div>
         <div class="seek-wrap" id="seekWrap">
           <input type="range" class="seek-bar" id="audioSeek" min="0" max="100" value="0" oninput="onSeekInput(this.value)" />
           <div class="seek-times"><span id="timeCur">0:00</span><span id="timeDur">0:00</span></div>
         </div>
-        <div id="audioMeta" style="font-size:.75rem;color:#93c5fd;margin-top:6px">Idle · Offline Studio Voice Ready</div>
+        <div id="audioMeta" style="font-size:.75rem;color:#93c5fd;margin-top:6px">Idle · 14/14 Studio Human Voice Tracks Ready</div>
       </div>
       <div class="row">
         <button class="btn secondary" onclick="audioPrev()">
@@ -201,6 +267,10 @@
     <svg class="ico-nav" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
     Review
   </button>
+  <button class="nav-btn" id="nav-quiz" onclick="openTab('quiz', this)">
+    <svg class="ico-nav" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+    Quiz
+  </button>
   <button class="nav-btn" id="nav-audio" onclick="openTab('audio', this)">
     <svg class="ico-nav" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3z"/><path d="M3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg>
     Audio
@@ -223,6 +293,15 @@
 const hasBridge = typeof window.AndroidBridge !== "undefined";
 const QUARTERS = ["Final","Pre-final","Midterm","Prelim","All"];
 const SUBJECTS = ["All","Mixed Signals & Sensors","Engineering Economics"];
+const QUIZ_SUBJECTS = [
+  "All",
+  "Mixed Signals & Sensors",
+  "Engineering Economics",
+  "Logic Circuits & Design",
+  "Data & Digital Comms",
+  "Computer Systems Arch",
+  "Feedback & Control"
+];
 const COLORS = ["#2563eb","#7c3aed","#059669","#dc2626","#d97706","#0891b2"];
 
 const ICON_PLAY = '<svg class="ico" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>';
@@ -232,10 +311,79 @@ const ICON_WAVE = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="curr
 const ICON_MIC = '<svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>';
 const ICON_STAR = '<svg class="ico-sm" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>';
 
+const QUIZ_BANK = [
+  {q:"What is the key structural difference between a relay and a solenoid?",opts:["A relay has no movable core (plunger), whereas a solenoid has one","A solenoid cannot operate on DC voltage","A relay converts electrical energy into linear mechanical push/pull","A solenoid has no electromagnetic coil"],ans:0,quarter:"Final",subject:"Mixed Signals & Sensors",exp:"Relays use a stationary iron core and a hinged armature to switch contacts; solenoids use a movable iron plunger core for linear motion."},
+  {q:"Which relay contact form corresponds to MAKE-BEFORE-BREAK?",opts:["Form A","Form B","Form C","Form D"],ans:3,quarter:"Final",subject:"Mixed Signals & Sensors",exp:"Form A = Make, Form B = Break, Form C = Break-Make, Form D = Make-Before-Break, Form E = Break-Make Before-Break."},
+  {q:"How do you turn OFF an SCR (Silicon-Controlled Rectifier) once it is latched in conducting mode?",opts:["Remove the positive gate pulse","Apply a small negative voltage to the anode only","Reduce anode current I_A below the holding current I_H","Disconnect the gate resistor R_G"],ans:2,quarter:"Final",subject:"Mixed Signals & Sensors",exp:"Once latched ON, the gate loses control. The SCR turns off only when anode current I_A drops below holding current I_H."},
+  {q:"In an SCR's forward-blocking (OFF) state, which junctions are forward-biased and which is reverse-biased?",opts:["J1 and J3 forward-biased; J2 reverse-biased","J2 forward-biased; J1 and J3 reverse-biased","All three junctions reverse-biased","J1 and J2 forward-biased; J3 reverse-biased"],ans:0,quarter:"Final",subject:"Mixed Signals & Sensors",exp:"In forward-blocking mode (Anode +, Cathode -, Gate 0V), J1 and J3 are forward-biased while the center junction J2 is reverse-biased."},
+  {q:"How does a Flasher differ from a standard Time Delay Switch?",opts:["A flasher uses an SCR instead of a bimetal strip","Opening the flasher contacts cuts current to the heating element so it cools, re-closes, and repeats","A flasher stays permanently open once heated","A time delay switch has no heating element"],ans:1,quarter:"Final",subject:"Mixed Signals & Sensors",exp:"In a flasher, opening the bimetal contacts removes current from the heater, letting it cool and cycle ON/OFF continuously."},
+  {q:"What is the 3-phase apparent power formula used for sizing industrial contactors?",opts:["S = E * I / sqrt(3)","S = E * I * sqrt(3)","S = I^2 * R","S = (V_TRIG - V_GK) / R_G"],ans:1,quarter:"Final",subject:"Mixed Signals & Sensors",exp:"For 3-phase systems, apparent power S = E * I * sqrt(3), while single-phase exciting current is I = S / E."},
+  {q:"If current through a rheostat is cut in half, what happens to the power it dissipates (P = I^2 * R)?",opts:["It drops to one-half","It drops to one-quarter","It doubles","It stays constant"],ans:1,quarter:"Final",subject:"Mixed Signals & Sensors",exp:"Because P = I^2 * R, halving current I reduces power to (1/2)^2 = 1/4 of the original power."},
+  {q:"Which switch classification has one input pole and two output throws, such as vehicle high/low beams?",opts:["SPST","SPDT","DPST","MPMT Gang Switch"],ans:1,quarter:"Final",subject:"Mixed Signals & Sensors",exp:"SPDT (Single Pole Double Throw) routes 1 input wire to 2 selectable output throws."},
+
+  {q:"Under the Outsider Viewpoint in replacement analysis, how is the Defender's capital investment determined?",opts:["Original purchase price minus salvage value","Current Book Value plus depreciation","Fair Market Value plus any upgrade/repair costs needed to match the challenger","Unamortized value minus book loss"],ans:2,quarter:"Final",subject:"Engineering Economics",exp:"The Outsider Viewpoint treats the defender as if bought today at Fair Market Value plus any immediate upgrades needed for comparability."},
+  {q:"How should Unamortized Value (Book Loss = Book Value - Market Value) be treated in a replacement study?",opts:["Add it to the Challenger's initial cost","Include it as a Year 0 outflow for the Defender","Ignore it as a sunk cost (except for income tax effects)","Divide it evenly over the defender's remaining life"],ans:2,quarter:"Final",subject:"Engineering Economics",exp:"Book loss reflects past depreciation estimates and is strictly a sunk cost, irrelevant to future cash flows except for tax impact."},
+  {q:"What defines the Economic Life of an asset?",opts:["The maximum physical years before breakdown","The service life that minimizes Equivalent Uniform Annual Cost (EUAC)","The period until book value reaches zero","The warranty period set by the manufacturer"],ans:1,quarter:"Final",subject:"Engineering Economics",exp:"Economic life is the number of years where the combined capital recovery + O&M annual cost (EUAC) reaches its minimum."},
+  {q:"Which of the following is NOT one of the four major causes of inflation?",opts:["Demand-pull","Cost-push (supply shock)","Money supply growing faster than real GDP","Declining marginal utility"],ans:3,quarter:"Final",subject:"Engineering Economics",exp:"The four causes of inflation are demand-pull, cost-push (supply shock), excessive money supply growth, and wage-price spiral."},
+  {q:"In the Modified Benefit/Cost (B/C) Ratio, where are Maintenance & Operating (M&O) costs and Salvage Value placed?",opts:["Both in the denominator","M&O subtracted in the numerator; Salvage Value as a negative cost in the denominator","Both added in the numerator","M&O in the denominator; Salvage Value ignored"],ans:1,quarter:"Final",subject:"Engineering Economics",exp:"Modified B/C = (B - D - M&O) / (Initial Investment - Salvage Value)."},
+  {q:"What is the accept/reject rule for a single public project using Conventional vs. Modified B/C Ratio?",opts:["Accept if B/C >= 1.0; both methods always give the exact same accept/reject decision","Accept if B/C > 0; Modified B/C is stricter","Accept if B/C >= 1.5 for public projects","Conventional B/C can accept while Modified B/C rejects"],ans:0,quarter:"Final",subject:"Engineering Economics",exp:"Accept whenever B/C >= 1.0. Although the numerical ratios differ slightly, both formulas always agree on accept vs. reject."},
+  {q:"Which characteristic best describes public sector projects compared to private projects?",opts:["Shorter life (3-5 years) and higher profit targets","Financed by taxes/bonds/fees, long life (30-50+ years), lower interest rates, non-profit","Evaluated only by simple payback period","Financed strictly by private venture equity"],ans:1,quarter:"Final",subject:"Engineering Economics",exp:"Public sector projects serve citizen welfare without profit, span 30-50+ years, and use lower interest rates."},
+
+  {q:"Which physical phenomenon allows a thermocouple to generate voltage from a temperature difference?",opts:["Piezoelectric effect","Hall effect","Seebeck effect","Photoelectric effect"],ans:2,quarter:"Pre-final",subject:"Mixed Signals & Sensors",exp:"Thermocouples rely on the Seebeck effect, producing a voltage across two dissimilar metals at different junction temperatures."},
+  {q:"What condition indicates that a Wheatstone bridge used with a strain gauge is balanced?",opts:["R1 * R2 = R3 * R4","R1 / R2 = R3 / R4","R1 + R2 = R3 + R4","V_out = V_in"],ans:1,quarter:"Pre-final",subject:"Mixed Signals & Sensors",exp:"A Wheatstone bridge is balanced (zero output voltage) when R1 / R2 = R3 / R4."},
+  {q:"Which temperature sensor typically uses platinum for high accuracy and follows R(T) = R0(1 + alpha*(T - T0))?",opts:["Thermistor","RTD (Resistance Temperature Detector)","LVDT","Optical encoder"],ans:1,quarter:"Pre-final",subject:"Mixed Signals & Sensors",exp:"Platinum RTDs provide linear, highly accurate temperature-to-resistance conversion."},
+
+  {q:"What is the depreciation rate R used in the Double Declining Balance (DDB) method for an asset with useful life N?",opts:["R = 1 / N","R = 2 / N","R = (B - SV) / N","R = N / (N + 1)"],ans:1,quarter:"Pre-final",subject:"Engineering Economics",exp:"Double Declining Balance doubles the straight-line rate: R = 2 / N."},
+  {q:"Which method is easiest for comparing mutually exclusive alternatives with unequal useful lives under repeatability?",opts:["Simple Payback","Annual Worth (AW / EUAC)","Standalone IRR ranking","Straight-Line Depreciation"],ans:1,quarter:"Pre-final",subject:"Engineering Economics",exp:"Annual Worth (AW or EUAC) directly compares unequal-life alternatives over one life cycle under repeatability without finding the LCM."},
+  {q:"What is the Capitalized Cost formula for a permanent project with an infinite useful life?",opts:["P = A * i","P = A / i","P = F / (1 + i)","P = (B - SV) / i"],ans:1,quarter:"Pre-final",subject:"Engineering Economics",exp:"As N approaches infinity, the present worth of an infinite uniform series A simplifies to P = A / i."},
+  {q:"Why should you never rank mutually exclusive projects solely by standalone IRR?",opts:["IRR cannot be computed for positive cash flows","A smaller project can have a higher IRR while generating less total Present Worth at MARR","IRR ignores initial investment","IRR always equals MARR"],ans:1,quarter:"Pre-final",subject:"Engineering Economics",exp:"Use PW/AW at MARR or Incremental IRR (accepting the higher-cost option if delta_IRR >= MARR) instead of standalone IRR."},
+
+  {q:"Which ADC architecture is the fastest, using 2^n - 1 comparators in parallel?",opts:["Dual-Slope ADC","SAR ADC","Flash ADC","Sigma-Delta ADC"],ans:2,quarter:"Midterm",subject:"Mixed Signals & Sensors",exp:"Flash ADCs convert in a single clock cycle using 2^n - 1 parallel comparators."},
+  {q:"According to the Nyquist Sampling Theorem, what minimum sampling rate f_s prevents aliasing?",opts:["f_s >= f_max","f_s >= 2 * f_max","f_s >= f_max / 2","f_s >= 4 * f_max"],ans:1,quarter:"Midterm",subject:"Mixed Signals & Sensors",exp:"Sampling frequency must be at least twice the highest signal frequency (f_s >= 2 * f_max), paired with an anti-aliasing low-pass filter."},
+  {q:"What is the main role of the Sample-and-Hold circuit in a Data Acquisition (DAQ) chain?",opts:["Amplify microvolt sensor signals","Hold the analog voltage constant during ADC conversion","Convert binary bits into analog current","Provide galvanic isolation"],ans:1,quarter:"Midterm",subject:"Mixed Signals & Sensors",exp:"Sample-and-Hold freezes the input voltage steady so the ADC can complete conversion accurately."},
+  {q:"What is the ideal SNR formula for an n-bit ADC?",opts:["SNR = 3.01*n + 1.76 dB","SNR = 6.02*n + 1.76 dB","SNR = 20*log10(n)","SNR = V_ref / 2^n"],ans:1,quarter:"Midterm",subject:"Mixed Signals & Sensors",exp:"Each additional bit adds ~6.02 dB of dynamic range: SNR = 6.02*n + 1.76 dB."},
+
+  {q:"How is the Internal Rate of Return (IRR) mathematically defined?",opts:["The interest rate i* where PW(i*) = 0","The rate that maximizes payback period","The nominal rate divided by compounding periods","The minimum rate set by management"],ans:0,quarter:"Midterm",subject:"Engineering Economics",exp:"IRR is the discount rate i* at which the Present Worth (and AW/FW) of all cash flows equals zero."},
+  {q:"What is the Breakeven Quantity (Q_BE) formula given Fixed Cost (FC), unit price (p), and unit variable cost (v)?",opts:["Q_BE = FC / (p + v)","Q_BE = FC / (p - v)","Q_BE = (p - v) / FC","Q_BE = FC * (p - v)"],ans:1,quarter:"Midterm",subject:"Engineering Economics",exp:"Breakeven occurs when Total Revenue = Total Cost: p*Q = FC + v*Q, giving Q_BE = FC / (p - v)."},
+  {q:"How does Sensitivity Analysis evaluate project uncertainty?",opts:["By varying one uncertain parameter at a time while holding others constant","By ignoring all variable costs","By averaging optimistic and pessimistic cash flows only","By eliminating the MARR"],ans:0,quarter:"Midterm",subject:"Engineering Economics",exp:"Sensitivity analysis isolates one variable at a time (often plotted as spider or tornado charts) to see which factor drives risk most."},
+
+  {q:"What are the two Golden Rules of an ideal op-amp operating with negative feedback?",opts:["Infinite current into inputs; V+ = 0","Zero input current; virtual short (V+ = V-)","Output impedance is infinite; gain is 1","Slew rate is zero; V_out = V_CC"],ans:1,quarter:"Prelim",subject:"Mixed Signals & Sensors",exp:"With negative feedback, an ideal op-amp draws zero input current and forces V+ = V- (virtual short)."},
+  {q:"What is the closed-loop voltage gain of a Non-Inverting Op-Amp?",opts:["A_v = -R_f / R_in","A_v = 1 + (R_f / R_1)","A_v = R_1 / R_f","A_v = 1"],ans:1,quarter:"Prelim",subject:"Mixed Signals & Sensors",exp:"A non-inverting amplifier preserves signal phase and has gain A_v = 1 + (R_f / R_1)."},
+  {q:"Why is a Schmitt Trigger useful when processing noisy analog sensor signals?",opts:["It amplifies common-mode noise","It uses positive feedback to add hysteresis, preventing false switching near the threshold","It reduces input impedance to zero","It converts AC to DC power"],ans:1,quarter:"Prelim",subject:"Mixed Signals & Sensors",exp:"Hysteresis creates separate upper and lower switching thresholds so noise doesn't cause rapid output chatter."},
+
+  {q:"What is Opportunity Cost in engineering economics?",opts:["A past cost that cannot be recovered","The forgone benefit of the next-best alternative not chosen","A fixed overhead expense","The salvage value of old equipment"],ans:1,quarter:"Prelim",subject:"Engineering Economics",exp:"Opportunity cost measures the value of the best alternative you give up when choosing one course of action."},
+  {q:"What is the Effective Annual Interest Rate formula for nominal rate r compounded m times per year?",opts:["i_eff = r * m","i_eff = (1 + r / m)^m - 1","i_eff = (1 + r)^m - 1","i_eff = r / m"],ans:1,quarter:"Prelim",subject:"Engineering Economics",exp:"Compounding m times per year yields i_eff = (1 + r / m)^m - 1."},
+  {q:"In a standard Cash Flow Diagram, what do upward and downward arrows represent?",opts:["Upward = outflows; downward = inflows","Upward = inflows (receipts); downward = outflows (disbursements)","Upward = fixed costs; downward = variable costs","Upward = interest rate; downward = time periods"],ans:1,quarter:"Prelim",subject:"Engineering Economics",exp:"By convention, upward arrows represent positive cash inflows and downward arrows represent negative cash outflows."},
+
+  {q:"According to De Morgan's Theorem, what is the Boolean equivalent of NOT(A AND B)?",opts:["(NOT A) AND (NOT B)","(NOT A) OR (NOT B)","A OR (NOT B)","A XOR B"],ans:1,quarter:"Prelim",subject:"Logic Circuits & Design",exp:"De Morgan's Law: (A · B)' = A' + B', and (A + B)' = A' · B'."},
+  {q:"How many cells are in a 4-variable Karnaugh Map (K-Map)?",opts:["8","12","16","32"],ans:2,quarter:"Midterm",subject:"Logic Circuits & Design",exp:"An n-variable K-Map contains 2^n cells; for n = 4, 2^4 = 16 cells."},
+  {q:"What distinguishes a JK Flip-Flop from an SR Flip-Flop when both inputs are HIGH (1, 1)?",opts:["JK enters an invalid/forbidden state","JK toggles its output Q","JK resets Q to 0","JK holds its previous output"],ans:1,quarter:"Pre-final",subject:"Logic Circuits & Design",exp:"Unlike SR (where S=1, R=1 is invalid), JK Flip-Flop cleanly toggles Q when J=1 and K=1 on the clock edge."},
+  {q:"In sequential logic, what is the key difference between a Moore machine and a Mealy machine?",opts:["Moore outputs depend only on the current state; Mealy outputs depend on current state AND current inputs","Mealy machines have no flip-flops","Moore machines cannot use clocks","Mealy machines always require more states"],ans:0,quarter:"Final",subject:"Logic Circuits & Design",exp:"Moore machine outputs are functions of state alone; Mealy machine outputs respond to both state and inputs."},
+
+  {q:"Which OSI layer is responsible for logical addressing (IP) and packet routing across networks?",opts:["Data Link Layer (Layer 2)","Network Layer (Layer 3)","Transport Layer (Layer 4)","Session Layer (Layer 5)"],ans:1,quarter:"Prelim",subject:"Data & Digital Comms",exp:"Layer 3 (Network) handles IP addressing and routing; Layer 2 handles MAC frames and Layer 4 handles TCP/UDP."},
+  {q:"According to the Shannon-Hartley Theorem, channel capacity C increases with bandwidth B and which ratio?",opts:["Bit Error Rate (BER)","Signal-to-Noise Ratio (S/N)","Propagation delay","Packet header length"],ans:1,quarter:"Midterm",subject:"Data & Digital Comms",exp:"Shannon capacity C = B * log2(1 + S/N) gives the theoretical maximum error-free bit rate."},
+  {q:"Which digital modulation scheme varies both amplitude and phase of the carrier to transmit more bits per symbol?",opts:["ASK","FSK","BPSK","QAM (Quadrature Amplitude Modulation)"],ans:3,quarter:"Pre-final",subject:"Data & Digital Comms",exp:"QAM combines amplitude and phase shifts (e.g., 16-QAM, 64-QAM) for high spectral efficiency."},
+  {q:"Why is CRC (Cyclic Redundancy Check) widely used in Ethernet and digital frames?",opts:["It encrypts user passwords","It detects burst errors efficiently using polynomial division","It compresses video streams","It assigns dynamic IP addresses"],ans:1,quarter:"Final",subject:"Data & Digital Comms",exp:"CRC appends a polynomial remainder checksum that reliably catches single-bit and burst transmission errors."},
+
+  {q:"What is the main advantage of Harvard Architecture over Von Neumann Architecture?",opts:["Separate instruction and data memories/buses allow simultaneous fetch and data access","It removes the CPU ALU","It requires no clock signal","It eliminates cache memory"],ans:0,quarter:"Prelim",subject:"Computer Systems Arch",exp:"Harvard architecture avoids the Von Neumann bottleneck by fetching instructions and reading/writing data concurrently."},
+  {q:"Which cache mapping technique allows a main memory block to be placed in ANY cache line?",opts:["Direct-mapped","Fully associative","2-way set associative","Write-through"],ans:1,quarter:"Midterm",subject:"Computer Systems Arch",exp:"Fully associative cache places any block in any slot, minimizing conflict misses at the cost of parallel tag comparison."},
+  {q:"In a 5-stage RISC instruction pipeline (IF, ID, EX, MEM, WB), what is a Data Hazard?",opts:["Two branches taken at once","An instruction depends on the result of a previous instruction still in the pipeline","Cache misses on instruction fetch","Power supply voltage drop"],ans:1,quarter:"Pre-final",subject:"Computer Systems Arch",exp:"Data hazards (like Read-After-Write) occur when a needed operand has not yet been written back, mitigated by forwarding or stalling."},
+  {q:"According to Amdahl's Law, what ultimately limits the maximum speedup of a parallelized program?",opts:["The clock speed of RAM","The sequential (non-parallelizable) fraction of the program","The number of USB ports","The size of the hard disk"],ans:1,quarter:"Final",subject:"Computer Systems Arch",exp:"Speedup = 1 / ((1 - P) + P/N); as N approaches infinity, speedup is capped at 1 / (1 - P)."},
+
+  {q:"What is the primary benefit of closed-loop (negative feedback) control over open-loop control?",opts:["Lower component cost","Automatic disturbance rejection and reduced sensitivity to parameter variations","No sensors are required","Guaranteed instability"],ans:1,quarter:"Prelim",subject:"Feedback & Control",exp:"Negative feedback continuously compares output to reference input, automatically correcting errors and disturbances."},
+  {q:"For a linear time-invariant (LTI) system to be BIBO stable, where must all closed-loop poles lie in the s-plane?",opts:["In the open right-half plane (Re(s) > 0)","Strictly in the open left-half plane (Re(s) < 0)","On the imaginary axis","At the origin"],ans:1,quarter:"Midterm",subject:"Feedback & Control",exp:"All poles must have strictly negative real parts (open left-half s-plane) so transient responses decay to zero."},
+  {q:"In a PID controller, which term eliminates steady-state error for a step input?",opts:["Proportional (P) term only","Integral (I) term","Derivative (D) term","Feedforward gain"],ans:1,quarter:"Pre-final",subject:"Feedback & Control",exp:"The Integral term accumulates past error over time, driving steady-state step error to zero."},
+  {q:"In the Routh-Hurwitz stability criterion, what does the number of sign changes in the first column indicate?",opts:["The number of zeros at the origin","The number of closed-loop poles in the right-half s-plane (unstable poles)","The steady-state error constant","The phase margin in degrees"],ans:1,quarter:"Final",subject:"Feedback & Control",exp:"Each sign change in the first column of the Routh array equals one unstable pole in the right-half s-plane."}
+];
+
 let handouts=[], schedule=[], activeQuarter="Final", activeSubject="All", wifiRunning=false, latestApkUrl=null;
 let updaterConfig={workerLatestUrl:"https://sti-reviewer-updater.kaelbuilds-apps.workers.dev/latest",workerDownloadUrl:"https://sti-reviewer-updater.kaelbuilds-apps.workers.dev/download"};
-let appVersion={versionName:"1.0.1",versionCode:10001,packageId:"edu.sti.kalibo.reviewer"};
+let appVersion={versionName:"1.0.2",versionCode:10002,packageId:"edu.sti.kalibo.reviewer"};
 let brand=JSON.parse(localStorage.getItem("reviewer_brand")||"null")||{name:"STI Exam Reviewer",subtitle:"STI College Kalibo · BSCPE 3-1",accent:"#2563eb"};
+
+// Quiz state
+let quizQuarter="Final", quizSubject="All";
+let activeQuiz=[], quizIndex=0, quizScore=0, quizMissed=[], quizAnswered=false;
 
 // Audiobook state
 let audioQueue = [];
@@ -243,14 +391,14 @@ let trackIdx = 0;
 let chunkIdx = 0;
 let isPlaying = false;
 let isPausedStudio = false;
-let activeMode = "idle"; // "studio" | "tts" | "idle"
+let activeMode = "idle";
 let speechRate = 1.0;
 
 function hasStudioVoice(id) {
   if (hasBridge && typeof window.AndroidBridge.hasStudioAudio === "function") {
     return !!window.AndroidBridge.hasStudioAudio(id);
   }
-  return id === "mss-06" || id === "econ-07" || id === "econ-08";
+  return true;
 }
 
 function fmtTime(ms) {
@@ -320,7 +468,149 @@ function renderSchedule(){
   document.getElementById("scheduleList").innerHTML=schedule.map(ev=>`<div class="card"><div class="cal-day">${ev.day}</div><div class="mod-title">${ev.subject}</div><div class="cal-time">${ev.time}</div><div class="cal-room">${ev.room} · ${ev.section}</div></div>`).join("");
 }
 
-// --- AUDIOBOOK ENGINE (Studio Human MP3 + Enhanced Natural TTS Fallback) ---
+// --- INTERACTIVE QUIZ ENGINE ---
+function shuffle(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function getFilteredQuizPool() {
+  return QUIZ_BANK.filter(item => {
+    const qOk = quizQuarter === "All" || item.quarter === quizQuarter;
+    const sOk = quizSubject === "All" || item.subject === quizSubject;
+    return qOk && sOk;
+  });
+}
+
+function renderQuizSetup() {
+  const qLabels = [
+    {id:"Final", label: ICON_STAR + " Finals"},
+    {id:"Pre-final", label: "Pre-final"},
+    {id:"Midterm", label: "Midterm"},
+    {id:"Prelim", label: "Prelim"},
+    {id:"All", label: "Whole Course (All Quarters)"}
+  ];
+  document.getElementById("quizQuarterPills").innerHTML = qLabels.map(x =>
+    `<button class="pill ${x.id===quizQuarter?'active':''}" onclick="setQuizQuarter('${x.id}')">${x.label}</button>`
+  ).join("");
+  document.getElementById("quizSubjectPills").innerHTML = QUIZ_SUBJECTS.map(s =>
+    `<button class="pill ${s===quizSubject?'active':''}" onclick="setQuizSubject('${s}')">${s==='All'?'All Subjects':s}</button>`
+  ).join("");
+  const pool = getFilteredQuizPool();
+  document.getElementById("quizPoolInfo").textContent = `${pool.length} questions ready in this selection (options & order shuffled every run).`;
+}
+
+function setQuizQuarter(q) { quizQuarter = q; renderQuizSetup(); }
+function setQuizSubject(s) { quizSubject = s; renderQuizSetup(); }
+
+function startQuiz(useMissedOnly) {
+  const base = useMissedOnly ? quizMissed : getFilteredQuizPool();
+  if (!base.length) { alert("No questions match that filter."); return; }
+  activeQuiz = shuffle(base).map(item => {
+    const indexed = item.opts.map((text, idx) => ({ text, isCorrect: idx === item.ans }));
+    const shuffledOpts = shuffle(indexed);
+    return {
+      q: item.q,
+      quarter: item.quarter,
+      subject: item.subject,
+      exp: item.exp,
+      opts: shuffledOpts.map(o => o.text),
+      ans: shuffledOpts.findIndex(o => o.isCorrect)
+    };
+  });
+  quizIndex = 0;
+  quizScore = 0;
+  quizMissed = [];
+  document.getElementById("quizSetupCard").style.display = "none";
+  document.getElementById("quizResultCard").style.display = "none";
+  document.getElementById("quizActiveCard").style.display = "block";
+  renderQuizQuestion();
+}
+
+function renderQuizQuestion() {
+  const item = activeQuiz[quizIndex];
+  quizAnswered = false;
+  document.getElementById("qCounter").textContent = `Question ${quizIndex + 1} / ${activeQuiz.length}`;
+  document.getElementById("qScoreLive").textContent = `Score: ${quizScore}`;
+  document.getElementById("qProgressFill").style.width = `${Math.round(((quizIndex) / activeQuiz.length) * 100)}%`;
+  document.getElementById("qBadges").innerHTML = `<span class="badge ${item.quarter==='Final'?'final':''}">${item.quarter}</span><span class="badge">${item.subject}</span>`;
+  document.getElementById("qPrompt").textContent = item.q;
+  const letters = ["A","B","C","D"];
+  document.getElementById("qOptions").innerHTML = item.opts.map((opt, idx) =>
+    `<button class="opt-btn" id="opt-${idx}" onclick="selectQuizOption(${idx})"><span class="opt-key">${letters[idx]}</span><span>${opt}</span></button>`
+  ).join("");
+  const expEl = document.getElementById("qExplanation");
+  expEl.style.display = "none";
+  expEl.classList.remove("wrong-exp");
+  document.getElementById("qNextBtn").style.display = "none";
+}
+
+function selectQuizOption(idx) {
+  if (quizAnswered) return;
+  quizAnswered = true;
+  const item = activeQuiz[quizIndex];
+  const isRight = idx === item.ans;
+  for (let i = 0; i < item.opts.length; i++) {
+    const btn = document.getElementById("opt-" + i);
+    btn.disabled = true;
+    if (i === item.ans) btn.classList.add("correct");
+    else if (i === idx && !isRight) btn.classList.add("wrong");
+  }
+  const expEl = document.getElementById("qExplanation");
+  if (isRight) {
+    quizScore++;
+    expEl.classList.remove("wrong-exp");
+    expEl.textContent = "Correct! " + item.exp;
+  } else {
+    quizMissed.push(item);
+    expEl.classList.add("wrong-exp");
+    expEl.textContent = "Not quite. " + item.exp;
+  }
+  expEl.style.display = "block";
+  document.getElementById("qScoreLive").textContent = `Score: ${quizScore}`;
+  const nextBtn = document.getElementById("qNextBtn");
+  nextBtn.textContent = quizIndex + 1 < activeQuiz.length ? "Next Question" : "See Results";
+  nextBtn.style.display = "inline-flex";
+}
+
+function nextQuizQuestion() {
+  if (quizIndex + 1 < activeQuiz.length) {
+    quizIndex++;
+    renderQuizQuestion();
+  } else {
+    showQuizResults();
+  }
+}
+
+function showQuizResults() {
+  document.getElementById("quizActiveCard").style.display = "none";
+  document.getElementById("quizResultCard").style.display = "block";
+  const pct = Math.round((quizScore / activeQuiz.length) * 100);
+  document.getElementById("qFinalPct").textContent = `${pct}%`;
+  document.getElementById("qFinalSummary").textContent = `You scored ${quizScore} out of ${activeQuiz.length} (${quizQuarter === "All" ? "Whole Course" : quizQuarter} · ${quizSubject === "All" ? "All Subjects" : quizSubject}).`;
+  const retryBtn = document.getElementById("qRetryMissedBtn");
+  retryBtn.style.display = quizMissed.length ? "inline-flex" : "none";
+  document.getElementById("qMissedList").innerHTML = quizMissed.length
+    ? `<div class="mod-title">Review Missed Questions (${quizMissed.length})</div>` + quizMissed.map(m =>
+        `<div class="missed-item"><div style="font-weight:700;color:#f8fafc">${m.q}</div><div style="color:#86efac;margin-top:4px">Answer: ${m.opts[m.ans]}</div><div style="color:#94a3b8;margin-top:3px;font-size:.8rem">${m.exp}</div></div>`
+      ).join("")
+    : `<div class="missed-item" style="color:#86efac;text-align:center;font-weight:700">Perfect score! You nailed every question in this set.</div>`;
+}
+
+function retryMissedQuiz() { startQuiz(true); }
+
+function exitQuiz() {
+  document.getElementById("quizActiveCard").style.display = "none";
+  document.getElementById("quizResultCard").style.display = "none";
+  document.getElementById("quizSetupCard").style.display = "block";
+  renderQuizSetup();
+}
+
+// --- AUDIOBOOK ENGINE (All 14 Studio Human MP3s + Enhanced Natural TTS Fallback) ---
 function buildChunksForHandout(h) {
   const chunks = [];
   chunks.push(`${h.subject}. ${h.quarter} quarter. ${h.module}.`);
@@ -329,12 +619,6 @@ function buildChunksForHandout(h) {
   } else {
     (h.points || []).forEach(p => chunks.push(p));
     (h.formulas || []).forEach(f => chunks.push("Key formula: " + f));
-  }
-  if (h.quiz && h.quiz.length) {
-    chunks.push("Quick self check questions for " + h.module + ".");
-    h.quiz.forEach((item, i) => {
-      chunks.push(`Question ${i+1}: ${item.q} ... Answer: ${item.a}`);
-    });
   }
   return chunks;
 }
@@ -360,14 +644,14 @@ function renderAudioChapters() {
 
 function playQuarterPlaylist(quarter) {
   const list = quarter === "All" ? handouts : handouts.filter(h => h.quarter === quarter);
-  audioQueue = list.map(h => ({ handoutId: h.id, title: `${h.subject} — ${h.module}`, summary: (h.points||[]).slice(0,2).join(" "), chunks: buildChunksForHandout(h) }));
+  audioQueue = list.map(h => ({ handoutId: h.id, title: `${h.subject} — ${h.module}`, chunks: buildChunksForHandout(h) }));
   trackIdx = 0; chunkIdx = 0;
   startCurrentTrack();
 }
 
 function listenToHandout(id) {
   openTab('audio', document.getElementById('nav-audio'));
-  audioQueue = handouts.map(h => ({ handoutId: h.id, title: `${h.subject} — ${h.module}`, summary: (h.points||[]).slice(0,2).join(" "), chunks: buildChunksForHandout(h) }));
+  audioQueue = handouts.map(h => ({ handoutId: h.id, title: `${h.subject} — ${h.module}`, chunks: buildChunksForHandout(h) }));
   const found = audioQueue.findIndex(x => x.handoutId === id);
   trackIdx = found >= 0 ? found : 0;
   chunkIdx = 0;
@@ -386,7 +670,7 @@ function startCurrentTrack() {
       isPlaying = true;
       setPlayBtn("Pause", ICON_PAUSE);
       document.getElementById("audioTrackTitle").textContent = track.title;
-      document.getElementById("audioChunkText").textContent = "Playing full studio human narration for this handout. Screen-off listening is enabled.";
+      document.getElementById("audioChunkText").textContent = "Playing full studio human narration for this module. Screen-off listening is enabled.";
       document.getElementById("seekWrap").classList.add("visible");
       document.getElementById("audioMeta").textContent = `Chapter ${trackIdx+1}/${audioQueue.length} · Studio Human Voice · ${speechRate}x`;
       renderAudioChapters();
@@ -570,7 +854,7 @@ window.onUpdateCheckResult=function(raw){
     if(data.versionCode&&data.versionCode>appVersion.versionCode&&data.apkUrl){
       latestApkUrl=data.apkUrl;st.textContent=`New version ${data.tag} available!\n${data.releaseNotes||""}`;btn.style.display="block";
     } else {
-      st.textContent=`You're up to date! (Installed: v${appVersion.versionName}, Latest: ${data.tag||"v1.0.1"})`;
+      st.textContent=`You're up to date! (Installed: v${appVersion.versionName}, Latest: ${data.tag||"v1.0.2"})`;
     }
   }catch(e){st.textContent="Update check failed: "+e.message;}
 };
@@ -586,7 +870,7 @@ function init(){
     document.getElementById("onlineQr").innerHTML=`<div class="qr-frame">${onlineQr}</div><div style="font-size:.78rem;color:#93c5fd">${updaterConfig.workerDownloadUrl}</div>`;
   }
   document.getElementById("versionInfo").textContent=`Installed: v${appVersion.versionName} (code ${appVersion.versionCode}) · Package: ${appVersion.packageId}`;
-  applyBrand();renderPills();renderHandouts();renderSchedule();renderAudioChapters();
+  applyBrand();renderPills();renderHandouts();renderSchedule();renderAudioChapters();renderQuizSetup();
 }
 init();
 </script>
