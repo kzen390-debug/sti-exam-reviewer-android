@@ -1,0 +1,20 @@
+[package]
+name = "reviewer_core"
+version = "1.0.0"
+edition = "2021"
+
+[lib]
+name = "reviewer_core"
+crate-type = ["cdylib"]
+
+[dependencies]
+jni = "0.21"
+qrcode = { version = "0.14", default-features = false, features = ["svg"] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+strip = true
