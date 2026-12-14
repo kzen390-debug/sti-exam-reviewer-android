@@ -4,6 +4,8 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
 import android.media.AudioAttributes
+import android.media.MediaPlayer
+import android.media.PlaybackParams
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -13,6 +15,7 @@ import android.os.PowerManager
 import android.provider.Settings
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
+import android.speech.tts.Voice
 import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
 import android.webkit.WebSettings
@@ -36,8 +39,26 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     private val mainHandler = Handler(Looper.getMainLooper())
     private var tts: TextToSpeech? = null
     private var ttsReady = false
+    private var mediaPlayer: MediaPlayer? = null
+    private var activeStudioId: String? = null
     private var wakeLock: PowerManager.WakeLock? = null
     private var sleepTimerRunnable: Runnable? = null
+
+    private val progressRunnable = object : Runnable {
+        override fun run() {
+            val mp = mediaPlayer
+            if (mp != null) {
+                try {
+                    if (mp.isPlaying) {
+                        val pos = mp.currentPosition
+                        val dur = mp.duration.coerceAtLeast(1)
+                        evalJs("window.onAudioProgress && window.onAudioProgress($pos, $dur);")
+                        mainHandler.postDelayed(this, 400L)
+                    }
+                } catch (_: Exception) {}
+            }
+        }
+    }
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -62,6 +83,8 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     override fun onInit(status: Int) {
         if (status == TextToSpeech.SUCCESS) {
             tts?.language = Locale.US
+            selectBestHumanTtsVoice()
+            tts?.setPitch(0.98f)
             tts?.setAudioAttributes(
                 AudioAttributes.Builder()
                     .setUsage(AudioAttributes.USAGE_MEDIA)
@@ -87,6 +110,44 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         }
     }
 
+    private fun selectBestHumanTtsVoice() {
+        try {
+            val voices = tts?.voices ?: return
+            val englishVoices = voices.filter {
+                it.locale.language.equals("en", ignoreCase = true) &&
+                    !it.isNetworkConnectionRequired
+            }
+            val preferred = englishVoices
+                .sortedWith(
+                    compareByDescending<Voice> { it.locale == Locale.US }
+                        .thenByDescending { it.name.contains("neural", ignoreCase = true) || it.name.contains("wavenet", ignoreCase = true) }
+                        .thenByDescending { it.quality >= Voice.QUALITY_HIGH }
+                        .thenByDescending { it.quality }
+                        .thenBy { it.latency }
+                )
+                .firstOrNull()
+            if (preferred != null) {
+                tts?.voice = preferred
+            }
+        } catch (_: Exception) {}
+    }
+
+    private fun stopProgressTicker() {
+        mainHandler.removeCallbacks(progressRunnable)
+    }
+
+    private fun releaseMediaPlayer() {
+        stopProgressTicker()
+        try {
+            mediaPlayer?.stop()
+        } catch (_: Exception) {}
+        try {
+            mediaPlayer?.release()
+        } catch (_: Exception) {}
+        mediaPlayer = null
+        activeStudioId = null
+    }
+
     private fun acquireAudioLock() {
         try {
             if (wakeLock?.isHeld == false) {
@@ -110,6 +171,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
     override fun onDestroy() {
         cancelSleepTimer()
+        releaseMediaPlayer()
         releaseAudioLock()
         tts?.stop()
         tts?.shutdown()
@@ -166,8 +228,110 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         fun generateQr(text: String): String = RustBridge.generateQrSvg(text)
 
         @JavascriptInterface
+        fun hasStudioAudio(handoutId: String): Boolean {
+            return try {
+                val files = assets.list("audio") ?: emptyArray()
+                files.contains("$handoutId.mp3")
+            } catch (_: Exception) {
+                false
+            }
+        }
+
+        @JavascriptInterface
+        fun playStudioAudio(handoutId: String, rate: Float): Boolean {
+            return try {
+                tts?.stop()
+                releaseMediaPlayer()
+                val afd = assets.openFd("audio/$handoutId.mp3")
+                val mp = MediaPlayer()
+                mp.setAudioAttributes(
+                    AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_MEDIA)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                        .build()
+                )
+                mp.setDataSource(afd.fileDescriptor, afd.startOffset, afd.length)
+                afd.close()
+                mp.prepare()
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                    try {
+                        val params = mp.playbackParams ?: PlaybackParams()
+                        params.speed = rate.coerceIn(0.5f, 2.0f)
+                        mp.playbackParams = params
+                    } catch (_: Exception) {}
+                }
+                mp.setOnCompletionListener {
+                    stopProgressTicker()
+                    releaseMediaPlayer()
+                    evalJs("window.onStudioAudioDone && window.onStudioAudioDone(${JSONObject.quote(handoutId)});")
+                }
+                mediaPlayer = mp
+                activeStudioId = handoutId
+                acquireAudioLock()
+                mp.start()
+                val dur = mp.duration.coerceAtLeast(1)
+                evalJs("window.onAudioProgress && window.onAudioProgress(0, $dur);")
+                mainHandler.post(progressRunnable)
+                true
+            } catch (_: Exception) {
+                releaseMediaPlayer()
+                false
+            }
+        }
+
+        @JavascriptInterface
+        fun pauseStudioAudio() {
+            try {
+                if (mediaPlayer?.isPlaying == true) {
+                    mediaPlayer?.pause()
+                    stopProgressTicker()
+                }
+            } catch (_: Exception) {}
+        }
+
+        @JavascriptInterface
+        fun resumeStudioAudio(): Boolean {
+            return try {
+                val mp = mediaPlayer ?: return false
+                acquireAudioLock()
+                mp.start()
+                mainHandler.post(progressRunnable)
+                true
+            } catch (_: Exception) {
+                false
+            }
+        }
+
+        @JavascriptInterface
+        fun seekStudioAudio(posMs: Int) {
+            try {
+                val mp = mediaPlayer ?: return
+                val clamped = posMs.coerceIn(0, mp.duration.coerceAtLeast(0))
+                mp.seekTo(clamped)
+                evalJs("window.onAudioProgress && window.onAudioProgress($clamped, ${mp.duration.coerceAtLeast(1)});")
+            } catch (_: Exception) {}
+        }
+
+        @JavascriptInterface
+        fun setStudioAudioSpeed(rate: Float) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                try {
+                    val mp = mediaPlayer ?: return
+                    val wasPlaying = mp.isPlaying
+                    val params = mp.playbackParams ?: PlaybackParams()
+                    params.speed = rate.coerceIn(0.5f, 2.0f)
+                    mp.playbackParams = params
+                    if (!wasPlaying && mp.isPlaying) {
+                        mp.pause()
+                    }
+                } catch (_: Exception) {}
+            }
+        }
+
+        @JavascriptInterface
         fun speakText(text: String, utteranceId: String, rate: Float): Boolean {
             if (!ttsReady) return false
+            releaseMediaPlayer()
             acquireAudioLock()
             tts?.setSpeechRate(rate.coerceIn(0.5f, 2.0f))
             val res = tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, utteranceId)
@@ -177,6 +341,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         @JavascriptInterface
         fun stopSpeaking() {
             cancelSleepTimer()
+            releaseMediaPlayer()
             tts?.stop()
             releaseAudioLock()
         }
@@ -186,6 +351,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             cancelSleepTimer()
             if (minutes <= 0) return
             val runnable = Runnable {
+                releaseMediaPlayer()
                 tts?.stop()
                 releaseAudioLock()
                 evalJs("window.onSleepTimerExpired && window.onSleepTimerExpired();")
