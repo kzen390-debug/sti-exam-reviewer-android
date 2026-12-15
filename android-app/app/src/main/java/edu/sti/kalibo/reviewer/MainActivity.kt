@@ -1,6 +1,7 @@
 package edu.sti.kalibo.reviewer
 
 import android.annotation.SuppressLint
+import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.media.AudioAttributes
@@ -12,17 +13,20 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
+import android.provider.OpenableColumns
 import android.provider.Settings
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import android.speech.tts.Voice
 import android.webkit.JavascriptInterface
+import android.webkit.MimeTypeMap
 import android.webkit.WebChromeClient
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.FileProvider
+import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 import java.io.FileOutputStream
@@ -34,6 +38,19 @@ import java.util.Locale
 import java.util.concurrent.Executors
 
 class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
+    companion object {
+        private const val REQ_IMPORT_FILE = 4102
+        private val DEFAULT_COURSES = listOf(
+            "Engineering Economics",
+            "Mixed Signals & Sensors",
+            "Logic Circuits & Design",
+            "Data & Digital Comms",
+            "Computer Systems Arch",
+            "Feedback & Control"
+        )
+        private val AUDIO_EXTS = setOf("mp3", "m4a", "wav", "ogg", "aac", "flac")
+    }
+
     private lateinit var webView: WebView
     private val executor = Executors.newSingleThreadExecutor()
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -43,6 +60,8 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     private var activeStudioId: String? = null
     private var wakeLock: PowerManager.WakeLock? = null
     private var sleepTimerRunnable: Runnable? = null
+    @Volatile
+    private var pendingImportRelPath: String = ""
 
     private val progressRunnable = object : Runnable {
         override fun run() {
@@ -63,6 +82,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        ensureDefaultCourseFolders()
         tts = TextToSpeech(this, this)
         val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
         wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "STIReviewer::AudiobookLock")
@@ -78,6 +98,105 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             loadUrl("file:///android_asset/index.html")
         }
         setContentView(webView)
+    }
+
+    private fun getCoursesRoot(): File {
+        return File(filesDir, "courses").apply { if (!exists()) mkdirs() }
+    }
+
+    private fun ensureDefaultCourseFolders() {
+        try {
+            val root = getCoursesRoot()
+            for (course in DEFAULT_COURSES) {
+                val dir = File(root, course)
+                if (!dir.exists()) dir.mkdirs()
+            }
+        } catch (_: Exception) {}
+    }
+
+    private fun sanitizeName(raw: String): String {
+        return raw.trim()
+            .replace(Regex("[/\\\\:*?\"<>|\\r\\n]"), "_")
+            .replace(Regex("^\\.+"), "")
+            .take(80)
+    }
+
+    private fun resolveSafePath(relPath: String): File? {
+        return try {
+            val root = getCoursesRoot().canonicalFile
+            val clean = relPath.trim().trimStart('/')
+            val target = if (clean.isEmpty()) root else File(root, clean).canonicalFile
+            if (target == root || target.path.startsWith(root.path + File.separator)) {
+                target
+            } else {
+                null
+            }
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    private fun toRelativePath(file: File): String {
+        val rootPath = getCoursesRoot().canonicalPath
+        val filePath = file.canonicalPath
+        if (filePath == rootPath) return ""
+        return filePath.removePrefix(rootPath + File.separator).replace(File.separatorChar, '/')
+    }
+
+    private fun queryDisplayName(uri: Uri): String {
+        try {
+            contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
+                if (c.moveToFirst()) {
+                    val idx = c.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                    if (idx >= 0) {
+                        val name = c.getString(idx)
+                        if (!name.isNullOrBlank()) return sanitizeName(name)
+                    }
+                }
+            }
+        } catch (_: Exception) {}
+        return "imported_${System.currentTimeMillis()}"
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == REQ_IMPORT_FILE && resultCode == Activity.RESULT_OK) {
+            val uri = data?.data ?: return
+            val targetRel = pendingImportRelPath
+            executor.execute {
+                try {
+                    val dir = resolveSafePath(targetRel) ?: getCoursesRoot()
+                    if (!dir.exists()) dir.mkdirs()
+                    var name = queryDisplayName(uri)
+                    if (name.isBlank()) name = "file_${System.currentTimeMillis()}"
+                    var dest = File(dir, name)
+                    if (dest.exists()) {
+                        val dot = name.lastIndexOf('.')
+                        val base = if (dot > 0) name.substring(0, dot) else name
+                        val ext = if (dot > 0) name.substring(dot) else ""
+                        dest = File(dir, "${base}_${System.currentTimeMillis() % 10000}$ext")
+                    }
+                    contentResolver.openInputStream(uri)?.use { input ->
+                        FileOutputStream(dest).use { output ->
+                            input.copyTo(output, 16384)
+                        }
+                    }
+                    val savedRel = toRelativePath(dest)
+                    val payload = JSONObject()
+                        .put("ok", true)
+                        .put("folder", targetRel)
+                        .put("relPath", savedRel)
+                        .put("name", dest.name)
+                    evalJs("window.onFsImported && window.onFsImported(${JSONObject.quote(payload.toString())});")
+                } catch (e: Exception) {
+                    val payload = JSONObject()
+                        .put("ok", false)
+                        .put("error", e.message ?: "Import failed")
+                    evalJs("window.onFsImported && window.onFsImported(${JSONObject.quote(payload.toString())});")
+                }
+            }
+        }
     }
 
     override fun onInit(status: Int) {
@@ -207,6 +326,29 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         runOnUiThread { webView.evaluateJavascript(script, null) }
     }
 
+    private fun startMediaPlayerPrepared(mp: MediaPlayer, trackKey: String, rate: Float): Boolean {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            try {
+                val params = mp.playbackParams ?: PlaybackParams()
+                params.speed = rate.coerceIn(0.5f, 2.0f)
+                mp.playbackParams = params
+            } catch (_: Exception) {}
+        }
+        mp.setOnCompletionListener {
+            stopProgressTicker()
+            releaseMediaPlayer()
+            evalJs("window.onStudioAudioDone && window.onStudioAudioDone(${JSONObject.quote(trackKey)});")
+        }
+        mediaPlayer = mp
+        activeStudioId = trackKey
+        acquireAudioLock()
+        mp.start()
+        val dur = mp.duration.coerceAtLeast(1)
+        evalJs("window.onAudioProgress && window.onAudioProgress(0, $dur);")
+        mainHandler.post(progressRunnable)
+        return true
+    }
+
     inner class AndroidBridge {
         @JavascriptInterface
         fun getHandouts(): String = RustBridge.getHandoutsJson()
@@ -226,6 +368,172 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
         @JavascriptInterface
         fun generateQr(text: String): String = RustBridge.generateQrSvg(text)
+
+        @JavascriptInterface
+        fun fsList(relPath: String): String {
+            return try {
+                val dir = resolveSafePath(relPath) ?: return JSONObject().put("ok", false).put("error", "Invalid path").toString()
+                if (!dir.exists() || !dir.isDirectory) {
+                    return JSONObject().put("ok", false).put("error", "Folder not found").toString()
+                }
+                val children = (dir.listFiles() ?: emptyArray())
+                    .sortedWith(compareByDescending<File> { it.isDirectory }.thenBy { it.name.lowercase(Locale.US) })
+                val arr = JSONArray()
+                for (f in children) {
+                    val ext = if (f.isDirectory) "" else f.extension.lowercase(Locale.US)
+                    val childCount = if (f.isDirectory) (f.listFiles()?.size ?: 0) else 0
+                    arr.put(
+                        JSONObject()
+                            .put("name", f.name)
+                            .put("relPath", toRelativePath(f))
+                            .put("isDir", f.isDirectory)
+                            .put("size", if (f.isDirectory) 0L else f.length())
+                            .put("modified", f.lastModified())
+                            .put("ext", ext)
+                            .put("isAudio", !f.isDirectory && AUDIO_EXTS.contains(ext))
+                            .put("childCount", childCount)
+                    )
+                }
+                JSONObject()
+                    .put("ok", true)
+                    .put("path", toRelativePath(dir))
+                    .put("items", arr)
+                    .toString()
+            } catch (e: Exception) {
+                JSONObject().put("ok", false).put("error", e.message ?: "List failed").toString()
+            }
+        }
+
+        @JavascriptInterface
+        fun fsListAllAudio(): String {
+            return try {
+                val root = getCoursesRoot()
+                val arr = JSONArray()
+                fun walk(dir: File, topCourse: String) {
+                    val list = dir.listFiles() ?: return
+                    for (f in list.sortedBy { it.name.lowercase(Locale.US) }) {
+                        if (f.isDirectory) {
+                            val nextCourse = if (topCourse.isEmpty()) f.name else topCourse
+                            walk(f, nextCourse)
+                        } else {
+                            val ext = f.extension.lowercase(Locale.US)
+                            if (AUDIO_EXTS.contains(ext)) {
+                                arr.put(
+                                    JSONObject()
+                                        .put("course", if (topCourse.isEmpty()) "General" else topCourse)
+                                        .put("name", f.name)
+                                        .put("relPath", toRelativePath(f))
+                                        .put("size", f.length())
+                                        .put("ext", ext)
+                                )
+                            }
+                        }
+                    }
+                }
+                walk(root, "")
+                JSONObject().put("ok", true).put("items", arr).toString()
+            } catch (e: Exception) {
+                JSONObject().put("ok", false).put("items", JSONArray()).put("error", e.message ?: "Scan failed").toString()
+            }
+        }
+
+        @JavascriptInterface
+        fun fsCreateFolder(parentRelPath: String, name: String): String {
+            return try {
+                val safe = sanitizeName(name)
+                if (safe.isBlank()) return JSONObject().put("ok", false).put("error", "Folder name required").toString()
+                val parent = resolveSafePath(parentRelPath) ?: return JSONObject().put("ok", false).put("error", "Invalid path").toString()
+                val newDir = File(parent, safe)
+                val ok = if (newDir.exists()) newDir.isDirectory else newDir.mkdirs()
+                JSONObject().put("ok", ok).put("relPath", toRelativePath(newDir)).put("name", safe).toString()
+            } catch (e: Exception) {
+                JSONObject().put("ok", false).put("error", e.message ?: "Create failed").toString()
+            }
+        }
+
+        @JavascriptInterface
+        fun fsWriteNote(parentRelPath: String, fileName: String, content: String): String {
+            return try {
+                var safe = sanitizeName(fileName)
+                if (safe.isBlank()) return JSONObject().put("ok", false).put("error", "File name required").toString()
+                if (!safe.contains('.')) safe += ".txt"
+                val parent = resolveSafePath(parentRelPath) ?: return JSONObject().put("ok", false).put("error", "Invalid path").toString()
+                if (!parent.exists()) parent.mkdirs()
+                val target = File(parent, safe)
+                target.writeText(content, Charsets.UTF_8)
+                JSONObject().put("ok", true).put("relPath", toRelativePath(target)).put("name", target.name).toString()
+            } catch (e: Exception) {
+                JSONObject().put("ok", false).put("error", e.message ?: "Save failed").toString()
+            }
+        }
+
+        @JavascriptInterface
+        fun fsReadText(relPath: String): String {
+            return try {
+                val file = resolveSafePath(relPath) ?: return JSONObject().put("ok", false).put("error", "Invalid path").toString()
+                if (!file.exists() || file.isDirectory) return JSONObject().put("ok", false).put("error", "File not found").toString()
+                if (file.length() > 512 * 1024) return JSONObject().put("ok", false).put("error", "File too large to preview as text").toString()
+                val text = file.readText(Charsets.UTF_8)
+                JSONObject().put("ok", true).put("name", file.name).put("relPath", toRelativePath(file)).put("content", text).toString()
+            } catch (e: Exception) {
+                JSONObject().put("ok", false).put("error", e.message ?: "Read failed").toString()
+            }
+        }
+
+        @JavascriptInterface
+        fun fsDelete(relPath: String): String {
+            return try {
+                val clean = relPath.trim().trimStart('/')
+                if (clean.isEmpty()) return JSONObject().put("ok", false).put("error", "Cannot delete root").toString()
+                val target = resolveSafePath(clean) ?: return JSONObject().put("ok", false).put("error", "Invalid path").toString()
+                val ok = target.deleteRecursively()
+                JSONObject().put("ok", ok).toString()
+            } catch (e: Exception) {
+                JSONObject().put("ok", false).put("error", e.message ?: "Delete failed").toString()
+            }
+        }
+
+        @JavascriptInterface
+        fun fsImportFile(targetFolderRelPath: String) {
+            pendingImportRelPath = targetFolderRelPath
+            runOnUiThread {
+                try {
+                    val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                        addCategory(Intent.CATEGORY_OPENABLE)
+                        type = "*/*"
+                    }
+                    @Suppress("DEPRECATION")
+                    startActivityForResult(intent, REQ_IMPORT_FILE)
+                } catch (e: Exception) {
+                    val payload = JSONObject().put("ok", false).put("error", e.message ?: "Picker unavailable")
+                    evalJs("window.onFsImported && window.onFsImported(${JSONObject.quote(payload.toString())});")
+                }
+            }
+        }
+
+        @JavascriptInterface
+        fun fsOpenFile(relPath: String): Boolean {
+            return try {
+                val file = resolveSafePath(relPath) ?: return false
+                if (!file.exists() || file.isDirectory) return false
+                val ext = file.extension.lowercase(Locale.US)
+                val mime = MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext) ?: "*/*"
+                val uri = FileProvider.getUriForFile(this@MainActivity, "${BuildConfig.APPLICATION_ID}.fileprovider", file)
+                runOnUiThread {
+                    try {
+                        val intent = Intent(Intent.ACTION_VIEW).apply {
+                            setDataAndType(uri, mime)
+                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        }
+                        startActivity(intent)
+                    } catch (_: Exception) {}
+                }
+                true
+            } catch (_: Exception) {
+                false
+            }
+        }
 
         @JavascriptInterface
         fun hasStudioAudio(handoutId: String): Boolean {
@@ -253,26 +561,30 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                 mp.setDataSource(afd.fileDescriptor, afd.startOffset, afd.length)
                 afd.close()
                 mp.prepare()
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                    try {
-                        val params = mp.playbackParams ?: PlaybackParams()
-                        params.speed = rate.coerceIn(0.5f, 2.0f)
-                        mp.playbackParams = params
-                    } catch (_: Exception) {}
-                }
-                mp.setOnCompletionListener {
-                    stopProgressTicker()
-                    releaseMediaPlayer()
-                    evalJs("window.onStudioAudioDone && window.onStudioAudioDone(${JSONObject.quote(handoutId)});")
-                }
-                mediaPlayer = mp
-                activeStudioId = handoutId
-                acquireAudioLock()
-                mp.start()
-                val dur = mp.duration.coerceAtLeast(1)
-                evalJs("window.onAudioProgress && window.onAudioProgress(0, $dur);")
-                mainHandler.post(progressRunnable)
-                true
+                startMediaPlayerPrepared(mp, handoutId, rate)
+            } catch (_: Exception) {
+                releaseMediaPlayer()
+                false
+            }
+        }
+
+        @JavascriptInterface
+        fun playLocalAudioFile(relPath: String, rate: Float): Boolean {
+            return try {
+                val file = resolveSafePath(relPath) ?: return false
+                if (!file.exists() || file.isDirectory) return false
+                tts?.stop()
+                releaseMediaPlayer()
+                val mp = MediaPlayer()
+                mp.setAudioAttributes(
+                    AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_MEDIA)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                        .build()
+                )
+                mp.setDataSource(file.absolutePath)
+                mp.prepare()
+                startMediaPlayerPrepared(mp, "file:$relPath", rate)
             } catch (_: Exception) {
                 releaseMediaPlayer()
                 false

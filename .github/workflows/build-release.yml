@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       version_tag:
-        description: 'Release version tag (e.g. v1.0.3)'
+        description: 'Release version tag (e.g. v1.0.4)'
         required: false
-        default: 'v1.0.3'
+        default: 'v1.0.4'
 
 permissions:
   contents: write
@@ -29,7 +29,7 @@ jobs:
           elif [[ "${{ github.ref }}" == refs/tags/v* ]]; then
             TAG="${{ github.ref_name }}"
           else
-            TAG="v1.0.3"
+            TAG="v1.0.4"
           fi
           CLEAN="${TAG#v}"
           IFS='.' read -r MAJ MIN PAT <<< "$CLEAN"
@@ -65,13 +65,14 @@ jobs:
         with:
           gradle-version: '8.7'
 
-      - name: Fetch v1.0.3 Web UI (Chapter-Focused Audio + 112-Q 30-Question Exam Quiz Bank)
+      - name: Fetch v1.0.4 Web UI (Course Folders + File System + Audio Folders + 112-Q Quiz)
         run: |
-          curl -sS -fL "https://drive.google.com/uc?export=download&id=1rJTgxIihuYuWydpEPy0qJb_Uo2_-6A17" -o "${{ runner.temp }}/web-v1.0.3.zip"
-          unzip -o "${{ runner.temp }}/web-v1.0.3.zip" -d android-app/app/src/main/assets/
+          curl -sS -fL "https://drive.google.com/uc?export=download&id=1ZaSZ-2vahU9BX310SEGjOvAncq8YBgax" -o "${{ runner.temp }}/web-v1.0.4.zip"
+          unzip -o "${{ runner.temp }}/web-v1.0.4.zip" -d android-app/app/src/main/assets/
           ls -lh android-app/app/src/main/assets/index.html
-          grep -q "quizLimitSelect" android-app/app/src/main/assets/index.html
-          grep -q "isSingleChapterMode" android-app/app/src/main/assets/index.html
+          grep -q "renderCourseFolders" android-app/app/src/main/assets/index.html
+          grep -q "renderFsExplorer" android-app/app/src/main/assets/index.html
+          grep -q "openAudioCourseFolder" android-app/app/src/main/assets/index.html
 
       - name: Fetch All 14 Studio Human-Voiced Audiobook MP3s (Prelim to Final)
         run: |
@@ -112,8 +113,9 @@ jobs:
           tag_name: ${{ steps.version.outputs.tag }}
           name: STI Exam Reviewer ${{ steps.version.outputs.tag }}
           body: |
-            Signed Android APK built with Rust native core (arm64-v8a + armeabi-v7a) using the persistent reviewer_key signing keystore (seamless in-app upgrade over v1.0.0/v1.0.1/v1.0.2).
-            - Fixed Audiobook Chapter Focus: Tapping a chapter plays ONLY that exact chapter (never mixing subjects), plus Quarter & Subject filters directly inside the Audio tab
-            - Expanded 112-Question Interactive Quiz Bank with 30-Question Full Exam Mode: 30 dedicated Finals questions for Mixed Signals & Sensors, 30 dedicated Finals questions for Engineering Economics, plus Prelim/Midterm/Pre-final and all 6 BSCPE 3-1 subjects
-            - Complete 14/14 Studio Human-Voiced Offline Audiobooks, crisp SVG vector icons, Exam Calendar, Brandable UI, Local Wi-Fi & QR Sharing, and Cloudflare Worker OTA Updates
+            Signed Android APK built with Rust native core (arm64-v8a + armeabi-v7a) using the persistent reviewer_key signing keystore (seamless in-app upgrade over v1.0.0–v1.0.3).
+            - Per-Course Folder Organization: Separate folders for every BSCPE 3-1 course (plus + New Course) containing Handouts, Audiobooks, and Files & Notes
+            - Native Android File System (App-Private Storage + SAF): Create subfolders, write/edit offline study notes (.txt/.md), import PDFs/images/MP3s from phone storage, open documents, and play imported audio directly in the built-in player
+            - Audiobook Course Folders: Separate course folders in the Audio tab for built-in studio MP3s and imported audio files so courses never mix
+            - Full 112-Question Interactive Quiz Bank (30-Q Exam Mode), 14/14 Studio Human Voice Tracks, Exam Calendar, Brandable UI, Local Wi-Fi & QR Sharing, and Cloudflare Worker OTA Updates
           files: ${{ runner.temp }}/sti-exam-reviewer-${{ steps.version.outputs.tag }}.apk
