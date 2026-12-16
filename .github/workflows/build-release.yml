@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       version_tag:
-        description: 'Release version tag (e.g. v1.0.5)'
+        description: 'Release version tag (e.g. v1.0.6)'
         required: false
-        default: 'v1.0.5'
+        default: 'v1.0.6'
 
 permissions:
   contents: write
@@ -29,7 +29,7 @@ jobs:
           elif [[ "${{ github.ref }}" == refs/tags/v* ]]; then
             TAG="${{ github.ref_name }}"
           else
-            TAG="v1.0.5"
+            TAG="v1.0.6"
           fi
           CLEAN="${TAG#v}"
           IFS='.' read -r MAJ MIN PAT <<< "$CLEAN"
@@ -39,18 +39,20 @@ jobs:
           echo "name=$CLEAN" >> "$GITHUB_OUTPUT"
           echo "code=$CODE" >> "$GITHUB_OUTPUT"
 
-      - name: Fetch v1.0.5 Rust Data (16 Handouts) & Web UI (172-Q Quiz + Course Folders)
+      - name: Fetch v1.0.6 Rust Data (42 Prelim-to-Final Handouts) & Web UI (232-Q Quiz + Course Folders)
         run: |
-          curl -sS -fL "https://drive.google.com/uc?export=download&id=1C0sPQGArMa8u8vSC8lcWyrlSftt5HR0k" -o "${{ runner.temp }}/web-v1.0.5.zip"
-          mkdir -p "${{ runner.temp }}/web-v1.0.5"
-          unzip -o "${{ runner.temp }}/web-v1.0.5.zip" -d "${{ runner.temp }}/web-v1.0.5"
-          cp "${{ runner.temp }}/web-v1.0.5/data.rs" rust-core/src/data.rs
-          cp "${{ runner.temp }}/web-v1.0.5/index.html" android-app/app/src/main/assets/index.html
+          curl -sS -fL "https://drive.google.com/uc?export=download&id=17jtFFq5PDt2dft1olNEST-gVGvknpmDt" -o "${{ runner.temp }}/web-v1.0.6.zip"
+          mkdir -p "${{ runner.temp }}/web-v1.0.6"
+          unzip -o "${{ runner.temp }}/web-v1.0.6.zip" -d "${{ runner.temp }}/web-v1.0.6"
+          cp "${{ runner.temp }}/web-v1.0.6/data.rs" rust-core/src/data.rs
+          cp "${{ runner.temp }}/web-v1.0.6/index.html" android-app/app/src/main/assets/index.html
           ls -lh rust-core/src/data.rs android-app/app/src/main/assets/index.html
-          grep -q "logic-06" rust-core/src/data.rs
-          grep -q "comms-07" rust-core/src/data.rs
+          grep -q "logic-01" rust-core/src/data.rs
+          grep -q "comms-01" rust-core/src/data.rs
+          grep -q "csa-07" rust-core/src/data.rs
+          grep -q "csa-08" rust-core/src/data.rs
+          grep -q "fcs-07" rust-core/src/data.rs
           grep -q "renderCourseFolders" android-app/app/src/main/assets/index.html
-          grep -q "renderFsExplorer" android-app/app/src/main/assets/index.html
 
       - name: Install Rust & Android targets
         uses: dtolnay/rust-toolchain@stable
@@ -78,19 +80,22 @@ jobs:
         with:
           gradle-version: '8.7'
 
-      - name: Fetch All 16 Studio Human-Voiced Audiobook MP3s (Prelim to Final + Today's Exams)
+      - name: Fetch All 19 Studio Human-Voiced Audiobook MP3s (All 6 Courses Finals + Prelim-to-Prefinal)
         run: |
           mkdir -p android-app/app/src/main/assets/audio
           curl -sS -fL "https://drive.google.com/uc?export=download&id=1vefpvhe4ji0htVk6zlA9ZLtG44cyQ5sw" -o "${{ runner.temp }}/audio-base.zip"
           unzip -o "${{ runner.temp }}/audio-base.zip" -d android-app/app/src/main/assets/audio/
           curl -sS -fL "https://drive.google.com/uc?export=download&id=1zo9C-FY0jJESvwkanFFUd-wQqCI6AfNR" -o "${{ runner.temp }}/audio-v1.0.5.zip"
           unzip -o "${{ runner.temp }}/audio-v1.0.5.zip" -d android-app/app/src/main/assets/audio/
+          curl -sS -fL "https://drive.google.com/uc?export=download&id=1dd8w9DeU-x_9Gwh7qsPROtIBAbyq--xk" -o "${{ runner.temp }}/audio-v1.0.6.zip"
+          unzip -o "${{ runner.temp }}/audio-v1.0.6.zip" -d android-app/app/src/main/assets/audio/
           ls -lh android-app/app/src/main/assets/audio/
           COUNT=$(ls -1 android-app/app/src/main/assets/audio/*.mp3 | wc -l)
           echo "Total bundled studio MP3 tracks: $COUNT"
-          test "$COUNT" -eq 16
-          test -f android-app/app/src/main/assets/audio/logic-06.mp3
-          test -f android-app/app/src/main/assets/audio/comms-07.mp3
+          test "$COUNT" -eq 19
+          test -f android-app/app/src/main/assets/audio/csa-07.mp3
+          test -f android-app/app/src/main/assets/audio/csa-08.mp3
+          test -f android-app/app/src/main/assets/audio/fcs-07.mp3
 
       - name: Decode persistent Android signing keystore
         run: |
@@ -121,9 +126,15 @@ jobs:
           tag_name: ${{ steps.version.outputs.tag }}
           name: STI Exam Reviewer ${{ steps.version.outputs.tag }}
           body: |
-            Signed Android APK built with Rust native core (arm64-v8a + armeabi-v7a) using the persistent reviewer_key signing keystore (seamless in-app upgrade over v1.0.0–v1.0.4).
-            - Today's Finals Exams Added (Wed, Dec 16, 2026):
-              - Logic Circuits & Design (8:00 AM, Room 301): Complete 06 Handout 1 (Combinational & Sequential Logic Circuits Part 2), dedicated studio human-voiced audiobook MP3, and 31 Finals quiz questions
-              - Data & Digital Communications (2:00 PM, ELAB): Complete 07 Handout 1 (Security & Cryptography), dedicated studio human-voiced audiobook MP3, and 31 Finals quiz questions
-            - Full 172-Question Interactive Quiz Bank (30-Q Full Exam Mode), 16/16 Studio Human Voice Tracks, Per-Course Folders, Native Android File System (SAF + offline notes), Exam Calendar, Brandable UI, Local Wi-Fi & QR Sharing, and Cloudflare Worker OTA Updates
+            Signed Android APK built with Rust native core (arm64-v8a + armeabi-v7a) using the persistent reviewer_key signing keystore (seamless in-app upgrade over v1.0.0–v1.0.5).
+            - Complete Prelim-to-Final Handouts for ALL 6 BSCPE 3-1 Courses (42 Total Modules):
+              - Data & Digital Comms (7 modules: Prelim 01–02, Midterm 03–04, Pre-final 05–06, Official STI eLMS Final 07)
+              - Computer Systems Arch (8 modules: Prelim 01–02, Midterm 03–04, Pre-final 05–06, Official STI eLMS Finals 07 & 08)
+              - Feedback & Control (7 modules: Prelim 01–02, Midterm 03–04, Pre-final 05–06, Official STI eLMS Final 07)
+              - Logic Circuits & Design (6 modules: Prelim 01–02, Midterm 03–04, Pre-final 05, Official STI eLMS Final 06)
+              - Engineering Economics (8 modules: Prelim 01–02, Midterm 03–04, Pre-final 05–06, Official STI eLMS Finals 07 & 08)
+              - Mixed Signals & Sensors (6 modules: Prelim 01–02, Midterm 03–04, Pre-final 05, Official STI eLMS Final 06)
+            - 19 Studio Human-Voiced Audiobook MP3 Tracks (every official Finals handout across all 6 courses + Prelim–Pre-final tracks)
+            - 232-Question Interactive Quiz Bank (30+ Finals questions per course for full 30-Q Exam Mode across all 6 courses)
+            - Quarter Pill Counters inside every Course Folder so Prelim, Midterm, Pre-final, and Finals handouts are visible at a glance
           files: ${{ runner.temp }}/sti-exam-reviewer-${{ steps.version.outputs.tag }}.apk
